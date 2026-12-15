@@ -14,9 +14,9 @@ Los datos de prueba son siempre sintéticos. Nunca se usan datos financieros rea
 
 | Suite                            | Pruebas | Resultado                                    | Dónde                                 |
 | -------------------------------- | ------- | -------------------------------------------- | ------------------------------------- |
-| Unitarias                        | 126     | Pasan                                        | Entorno del asistente, Node 22        |
+| Unitarias                        | 132     | Pasan                                        | Entorno del asistente, Node 22        |
 | Integración (IndexedDB simulada) | 21      | Pasan                                        | Entorno del asistente, fake-indexeddb |
-| E2E móvil (perfil iPhone 17 Pro) | 37      | Pasan                                        | Entorno del asistente, Chrome 158     |
+| E2E móvil (perfil iPhone 17 Pro) | 38      | Pasan                                        | Entorno del asistente, Chrome 158     |
 | E2E escritorio                   | 2       | Pasan                                        | Entorno del asistente, Chrome 158     |
 | E2E en Chromium y WebKit         | 76      | 75 pasan, 1 omitida (sin conexión en WebKit) | GitHub Actions, ejecución 49469113409 |
 | Prueba física en iPhone          | —       | Pendiente                                    | La hace el dueño (lista al final)     |
@@ -34,7 +34,8 @@ Los datos de prueba son siempre sintéticos. Nunca se usan datos financieros rea
 | 17    | Exportar respaldo                      | Integración (conteos y huella) + E2E (descarga y lectura del archivo)              |
 | 20    | Ausencia de duplicaciones              | Integración: conteo exacto de transacciones y asientos, verificación de integridad |
 
-También: valores grandes (999.999.999.999 pesos) y pequeños (1 centavo), fechas futuras,
+También: dos cifras decimales (`1000,52` con coma o con punto, suma exacta y edición),
+valores grandes (999.999.999.999 pesos) y pequeños (1 centavo), fechas futuras,
 campos vacíos y datos inválidos (nada se guarda), ajuste de saldo, reglas de archivo y
 eliminación, categorías, búsqueda sin tildes, filtros y períodos, duplicar, accesibilidad de los
 formularios y cifras grandes sin desbordar las tarjetas.

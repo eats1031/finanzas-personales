@@ -304,3 +304,42 @@ test('las cifras grandes caben en sus tarjetas en el teléfono', async ({ page }
     expect(overflowing, `tarjetas desbordadas en ${hash || '#/'}`).toBe(0);
   }
 });
+
+test('los valores aceptan dos cifras decimales, con coma o con punto', async ({ page }) => {
+  await createAccount(page, { name: 'Bancolombia', opening: '0' });
+  await open(page);
+
+  // Con coma, tecla por tecla.
+  await page.getByTestId('add-button').click();
+  await page.getByTestId('quick-income').click();
+  const form = page.getByTestId('movement-form');
+  const amount = form.getByTestId('amount-input');
+  await amount.click();
+  await page.keyboard.type('1000,52');
+  await expect(amount).toHaveValue('1.000,52');
+  await form.getByRole('radio', { name: 'Rendimientos', exact: true }).click();
+  await form.getByTestId('save-movement').click();
+  await expect(form).toBeHidden();
+  await expect(total(page)).toHaveText(money('$ 1.000,52'));
+
+  // Con punto (teclado de una región con punto decimal).
+  await page.getByTestId('add-button').click();
+  await page.getByTestId('quick-income').click();
+  await amount.click();
+  await page.keyboard.type('2000.48');
+  await expect(amount).toHaveValue('2.000,48');
+  await form.getByRole('radio', { name: 'Rendimientos', exact: true }).click();
+  await form.getByTestId('save-movement').click();
+  await expect(form).toBeHidden();
+  // 1.000,52 + 2.000,48 = 3.001,00 exacto
+  await expect(total(page)).toHaveText(money('$ 3.001'));
+
+  // El historial y la edición conservan los centavos.
+  await expect(page.getByTestId('recent')).toContainText(money('+$ 2.000,48'));
+  await page.getByTestId('recent').getByTestId('movement-row').last().click();
+  await page.getByTestId('movement-detail').getByRole('button', { name: 'Editar' }).click();
+  await expect(amount).toHaveValue('1.000,52');
+  await amount.fill('1000,5');
+  await form.getByTestId('save-movement').click();
+  await expect(total(page)).toHaveText(money('$ 3.000,98'));
+});

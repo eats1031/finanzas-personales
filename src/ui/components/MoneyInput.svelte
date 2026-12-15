@@ -1,6 +1,12 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { formatCOP, formatTypingCOP, parseCOPInput, type Cents } from '$domain/money/money';
+  import {
+    formatCOP,
+    formatTypingCOP,
+    normalizeDecimalTyping,
+    parseCOPInput,
+    type Cents,
+  } from '$domain/money/money';
 
   interface Props {
     id: string;
@@ -48,7 +54,11 @@
   });
 
   function handleInput(event: Event) {
-    const raw = (event.currentTarget as HTMLInputElement).value;
+    const typed = event as InputEvent;
+    const raw = normalizeDecimalTyping((event.currentTarget as HTMLInputElement).value, {
+      inputType: typed.inputType,
+      data: typed.data,
+    });
     text = formatTypingCOP(raw, allowNegative);
     (event.currentTarget as HTMLInputElement).value = text;
     const parsed = text === '' || text === '-' ? null : parseCOPInput(text);

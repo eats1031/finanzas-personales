@@ -8,7 +8,12 @@ import {
   totalsOf,
 } from '$domain/movements/view';
 import { addDays, dayLabel } from '$domain/dates/dates';
-import { formatTypingCOP } from '$domain/money/money';
+import {
+  formatCOP,
+  formatTypingCOP,
+  normalizeDecimalTyping,
+  parseCOPInput,
+} from '$domain/money/money';
 import type { Account, Category, Posting, Transaction } from '$domain/types';
 
 const T = (n: number) => `2026-12-0${n}T10:00:00.000Z`;
@@ -195,5 +200,56 @@ describe('formato mientras se escribe un valor', () => {
   it('acepta el signo negativo solo si se permite', () => {
     expect(formatTypingCOP('-1000')).toBe('1.000');
     expect(formatTypingCOP('-1000', true)).toBe('-1.000');
+  });
+});
+
+describe('dos cifras decimales', () => {
+  it('escribir "1000,52" cifra por cifra da 1.000,52 y 100052 centavos', () => {
+    let text = '';
+    for (const ch of '1000,52') text = formatTypingCOP(text + ch);
+    expect(text).toBe('1.000,52');
+    expect(parseCOPInput(text)).toBe(100_052);
+    expect(formatCOP(100_052)).toBe('$\u00A01.000,52');
+  });
+
+  it('un punto recién escrito al final se toma como coma decimal (teclado con punto)', () => {
+    let text = '';
+    for (const ch of '1000.52') {
+      const raw = normalizeDecimalTyping(text + ch, { inputType: 'insertText', data: ch });
+      text = formatTypingCOP(raw);
+    }
+    expect(text).toBe('1.000,52');
+    expect(parseCOPInput(text)).toBe(100_052);
+  });
+
+  it('un valor pegado con punto decimal se respeta; los puntos de miles no se tocan', () => {
+    const paste = (v: string) =>
+      formatTypingCOP(normalizeDecimalTyping(v, { inputType: 'insertFromPaste' }));
+    expect(paste('1000.52')).toBe('1.000,52');
+    expect(paste('1000.5')).toBe('1.000,5');
+    expect(paste('1.000')).toBe('1.000');
+    expect(paste('1.250.000')).toBe('1.250.000');
+    expect(paste('1.250.000,75')).toBe('1.250.000,75');
+  });
+
+  it('borrar no convierte puntos de miles en decimales', () => {
+    const del = (v: string) =>
+      formatTypingCOP(normalizeDecimalTyping(v, { inputType: 'deleteContentBackward' }));
+    expect(del('1.00')).toBe('100');
+    expect(del('1.000,5')).toBe('1.000,5');
+  });
+
+  it('una tercera cifra decimal se ignora y un segundo separador también', () => {
+    expect(formatTypingCOP('1.000,529')).toBe('1.000,52');
+    expect(normalizeDecimalTyping('1.000,5.', { inputType: 'insertText', data: '.' })).toBe(
+      '1.000,5.',
+    );
+    expect(formatTypingCOP('1.000,5.')).toBe('1.000,5');
+  });
+
+  it('la suma de valores con centavos es exacta', () => {
+    expect(parseCOPInput('1.000,52')! + parseCOPInput('2.000,48')!).toBe(300_100);
+    expect(formatCOP(300_100)).toBe('$\u00A03.001');
+    expect(formatCOP(10_001)).toBe('$\u00A0100,01');
   });
 });

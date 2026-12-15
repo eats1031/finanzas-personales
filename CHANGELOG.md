@@ -31,7 +31,8 @@ Versiones `0.x` = vista previa por fases; `1.0.0` = publicación oficial (Fase 8
 
 ### Corregido
 
-- Ver BUGS.md: B-7 a B-10.
+- Ver BUGS.md: B-7 a B-11. Los valores aceptan dos cifras decimales (`1.000,52`) con coma o con
+  punto en el teclado.
 
 ## [0.1.0] · Fase 1 · Fundamentos
 

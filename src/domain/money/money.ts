@@ -168,3 +168,23 @@ export function formatTypingCOP(raw: string, allowNegative = false): string {
   const body = hasComma ? `${grouped || '0'},${decimals}` : grouped;
   return negative ? `-${body}` : body;
 }
+
+/**
+ * Algunos iPhone (según la región) muestran "." en el teclado decimal en vez de ",".
+ * El punto que el usuario acaba de escribir al final, o el de un valor pegado como "1000.52",
+ * se interpreta como coma decimal. Los puntos de miles (seguidos de 3 cifras) no se tocan.
+ */
+export function normalizeDecimalTyping(
+  raw: string,
+  event: { inputType?: string; data?: string | null },
+): string {
+  if (raw.includes(',')) return raw;
+  if (event.inputType === 'insertText' && event.data === '.' && raw.endsWith('.')) {
+    return `${raw.slice(0, -1)},`;
+  }
+  if (event.inputType === 'insertFromPaste' && /\.\d{1,2}\s*$/.test(raw)) {
+    const i = raw.lastIndexOf('.');
+    return `${raw.slice(0, i)},${raw.slice(i + 1)}`;
+  }
+  return raw;
+}
