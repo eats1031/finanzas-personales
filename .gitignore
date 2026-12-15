@@ -1,0 +1,30 @@
+# Dependencias y compilación
+node_modules/
+dist/
+dev-dist/
+*.tsbuildinfo
+
+# Resultados de pruebas
+test-results/
+playwright-report/
+coverage/
+
+# Entorno y secretos: nunca se suben
+.env
+.env.*
+*.pem
+*.key
+
+# Respaldos y datos financieros: nunca se suben al repositorio
+*.respaldo.json
+finanzas-*.json
+respaldo-*.json
+backup-*.json
+*.backup.json
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
