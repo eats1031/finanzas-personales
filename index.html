@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es-CO" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="description" content="Tus finanzas personales, offline y solo en tu dispositivo." />
+    <meta name="theme-color" content="#F5F8FA" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0E1720" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Finanzas" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <title>Finanzas Personales</title>
+    <script>
+      // Aplica el tema guardado antes de pintar, para evitar un destello de color.
+      (function () {
+        try {
+          var raw = localStorage.getItem('fp:prefs:v1');
+          var theme = raw ? JSON.parse(raw).theme : 'auto';
+          var dark =
+            theme === 'dark' ||
+            (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        } catch (e) {
+          /* sin acceso a localStorage: se usa el tema claro */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>Finanzas Personales necesita JavaScript para funcionar.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
