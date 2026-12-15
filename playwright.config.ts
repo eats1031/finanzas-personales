@@ -1,4 +1,4 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig, devices, type Project } from '@playwright/test';
 
 /**
  * Pruebas E2E sobre la compilación de producción (`vite preview`), con la ruta base real
@@ -17,7 +17,7 @@ const launchOptions = chromiumPath ? { executablePath: chromiumPath } : {};
 const { viewport, deviceScaleFactor, isMobile, hasTouch, userAgent } = devices['iPhone 17 Pro'];
 const phone = { viewport, deviceScaleFactor, isMobile, hasTouch, userAgent };
 
-const projects = [
+const projects: Project[] = [
   {
     name: 'chromium-movil',
     use: { ...phone, browserName: 'chromium' as const, launchOptions },
