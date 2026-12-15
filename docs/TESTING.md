@@ -12,14 +12,14 @@ Los datos de prueba son siempre sintéticos. Nunca se usan datos financieros rea
 
 ## Fase 2 · resultados (15/12/2026)
 
-| Suite                            | Pruebas | Resultado | Dónde                                 |
-| -------------------------------- | ------- | --------- | ------------------------------------- |
-| Unitarias                        | 126     | Pasan     | Entorno del asistente, Node 22        |
-| Integración (IndexedDB simulada) | 21      | Pasan     | Entorno del asistente, fake-indexeddb |
-| E2E móvil (perfil iPhone 17 Pro) | 37      | Pasan     | Entorno del asistente, Chrome 158     |
-| E2E escritorio                   | 2       | Pasan     | Entorno del asistente, Chrome 158     |
-| E2E en Chromium y WebKit         | ver CI  | Ver PR    | GitHub Actions                        |
-| Prueba física en iPhone          | —       | Pendiente | La hace el dueño (lista al final)     |
+| Suite                            | Pruebas | Resultado                                    | Dónde                                 |
+| -------------------------------- | ------- | -------------------------------------------- | ------------------------------------- |
+| Unitarias                        | 126     | Pasan                                        | Entorno del asistente, Node 22        |
+| Integración (IndexedDB simulada) | 21      | Pasan                                        | Entorno del asistente, fake-indexeddb |
+| E2E móvil (perfil iPhone 17 Pro) | 37      | Pasan                                        | Entorno del asistente, Chrome 158     |
+| E2E escritorio                   | 2       | Pasan                                        | Entorno del asistente, Chrome 158     |
+| E2E en Chromium y WebKit         | 76      | 75 pasan, 1 omitida (sin conexión en WebKit) | GitHub Actions, ejecución 49469113409 |
+| Prueba física en iPhone          | —       | Pendiente                                    | La hace el dueño (lista al final)     |
 
 ### Casos obligatorios cubiertos en la Fase 2
 
