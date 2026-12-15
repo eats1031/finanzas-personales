@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Download } from '@lucide/svelte';
+  import { ChevronRight } from '@lucide/svelte';
+  import BackupCard from './BackupCard.svelte';
+  import { href } from '$app/routes';
   import Card from '$ui/components/Card.svelte';
-  import EmptyState from '$ui/components/EmptyState.svelte';
   import PageHeader from '$ui/components/PageHeader.svelte';
   import SegmentedControl from '$ui/components/SegmentedControl.svelte';
   import Button from '$ui/components/Button.svelte';
@@ -62,13 +63,16 @@
     </label>
   </Card>
 
-  <Card title="Copias de seguridad">
-    <EmptyState
-      icon={Download}
-      title="Exportar y restaurar"
-      text="Exportar un archivo de respaldo llega en la Fase 2. La restauración completa y la migración entre teléfonos, en la Fase 6."
-      phase={2}
-    />
+  <BackupCard />
+
+  <Card title="Categorías">
+    <a class="link-row" href={href('/ajustes/categorias')} data-testid="categories-link">
+      <span>
+        <span class="row-title">Categorías de ingresos y gastos</span>
+        <span class="help">Crea, renombra, clasifica o archiva tus categorías.</span>
+      </span>
+      <ChevronRight size={18} aria-hidden="true" />
+    </a>
   </Card>
 
   <Card title="Moneda y región">
@@ -158,6 +162,21 @@
     justify-content: space-between;
     gap: var(--space-4);
     cursor: pointer;
+  }
+  .link-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .link-row .help {
+    margin-top: 0;
+  }
+  .link-row > :global(svg) {
+    flex: none;
+    color: var(--text-2);
   }
   .switch-row .help {
     margin-top: 0;

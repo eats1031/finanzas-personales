@@ -8,12 +8,10 @@
     Landmark,
   } from '@lucide/svelte';
   import Sheet from '$ui/components/Sheet.svelte';
+  import { ui } from '$stores/ui.svelte';
 
-  interface Props {
-    open: boolean;
-    onclose: () => void;
-  }
-  let { open, onclose }: Props = $props();
+  type Ready = 'expense' | 'income' | 'transfer';
+  const READY = new Set<string>(['expense', 'income', 'transfer']);
 
   const OPTIONS = [
     {
@@ -67,18 +65,31 @@
   ] as const;
 </script>
 
-<Sheet {open} {onclose} title="Registrar" testid="quick-add">
+<Sheet
+  open={ui.quickAdd}
+  onclose={() => (ui.quickAdd = false)}
+  title="Registrar"
+  testid="quick-add"
+>
   <ul class="options">
     {#each OPTIONS as option (option.kind)}
       {@const Icon = option.icon}
       <li>
-        <button type="button" disabled aria-describedby="phase-{option.kind}">
+        <button
+          type="button"
+          disabled={!READY.has(option.kind)}
+          aria-describedby={READY.has(option.kind) ? undefined : `phase-${option.kind}`}
+          onclick={() => ui.newMovement(option.kind as Ready)}
+          data-testid="quick-{option.kind}"
+        >
           <span class="icon {option.tone}"><Icon size={20} aria-hidden="true" /></span>
           <span class="text">
             <span class="name">{option.label}</span>
             <span class="desc">{option.text}</span>
           </span>
-          <span class="phase" id="phase-{option.kind}">Fase {option.phase}</span>
+          {#if !READY.has(option.kind)}
+            <span class="phase" id="phase-{option.kind}">Fase {option.phase}</span>
+          {/if}
         </button>
       </li>
     {/each}
@@ -112,6 +123,7 @@
   }
   button:disabled {
     cursor: default;
+    opacity: 0.6;
   }
   .icon {
     display: grid;

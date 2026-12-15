@@ -96,3 +96,31 @@ export function compareDates(a: ISODate, b: ISODate): number {
 export function isWithin(date: ISODate, start: ISODate, end: ISODate): boolean {
   return date >= start && date <= end;
 }
+
+/** Suma (o resta) días a una fecha de calendario. */
+export function addDays(date: ISODate, days: number): ISODate {
+  const { y, m, d } = parts(date);
+  const t = new Date(Date.UTC(y, m - 1, d + days));
+  return toISO(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
+}
+
+const WEEKDAYS = [
+  'domingo',
+  'lunes',
+  'martes',
+  'miércoles',
+  'jueves',
+  'viernes',
+  'sábado',
+] as const;
+
+/** Encabezado de un grupo de movimientos: "Hoy", "Ayer", "Mañana" o "lunes 14 de diciembre de 2026". */
+export function dayLabel(date: ISODate, today: ISODate): string {
+  if (date === today) return 'Hoy';
+  if (date === addDays(today, -1)) return 'Ayer';
+  if (date === addDays(today, 1)) return 'Mañana';
+  const { y, m, d } = parts(date);
+  const weekday = WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  const year = y === Number(today.slice(0, 4)) ? '' : ` de ${y}`;
+  return `${weekday} ${d} de ${MONTHS[m - 1]}${year}`;
+}

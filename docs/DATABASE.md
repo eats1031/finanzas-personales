@@ -47,6 +47,39 @@ Al crear la base por primera vez (evento `populate`) se registran los metadatos 
 Horas extras, Comisiones, Prima de servicios, Cesantías, Intereses de cesantías, Vacaciones,
 Rendimientos, Otros ingresos), 14 de gasto y 1 neutral. Todas personalizables desde la Fase 2.
 
+## Valores usados desde la Fase 2
+
+- `transactions.kind`: `income`, `expense`, `transfer`, `adjustment` (los de tarjetas y deudas
+  llegan en la Fase 3).
+- `transactions.paymentMethod` (solo gastos): `cash`, `debit`, `transfer`, `pse`, `qr`, `other`.
+- `transactions.status`: siempre `executed` en la Fase 2. Una fecha futura no afecta saldos hasta
+  ese día; los movimientos `scheduled` llegan con las recurrencias (Fase 4).
+- `meta.lastBackupAt`: se actualiza al exportar una copia.
+
+Sin cambios de esquema: la Fase 2 sigue en la **v1**.
+
+## Formato del archivo de respaldo (v1)
+
+```json
+{
+  "format": "finanzas-personales.respaldo",
+  "formatVersion": 1,
+  "schemaVersion": 1,
+  "appVersion": "0.2.0",
+  "exportedAt": "2026-12-15T05:00:00.000Z",
+  "timeZone": "America/Bogota",
+  "counts": { "accounts": 2, "transactions": 10, "...": 0 },
+  "checksum": "sha256-…",
+  "data": { "accounts": [], "auditLog": [], "...": [] },
+  "preferences": { "theme": "auto", "hideAmounts": false }
+}
+```
+
+`checksum` es el SHA-256 de `JSON.stringify(data)`, con los almacenes en orden alfabético y los
+registros ordenados por id. Permite detectar un archivo dañado o editado (se verifica al
+restaurar, Fase 6). Nombre del archivo: `finanzas-respaldo-AAAA-MM-DD.json` (el `.gitignore` y
+la CI impiden subirlo al repositorio).
+
 ## Datos que nunca se guardan
 
 Credenciales bancarias, números completos de tarjeta, CVV. De una tarjeta solo se admiten los

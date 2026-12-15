@@ -7,7 +7,14 @@
 export type TabId = 'inicio' | 'movimientos' | 'cuentas' | 'planificar';
 
 export type RouteName =
-  'inicio' | 'movimientos' | 'cuentas' | 'planificar' | 'reportes' | 'ajustes' | 'no-encontrada';
+  | 'inicio'
+  | 'movimientos'
+  | 'cuentas'
+  | 'planificar'
+  | 'reportes'
+  | 'ajustes'
+  | 'cuenta'
+  | 'no-encontrada';
 
 export interface Route {
   name: RouteName;
@@ -15,12 +22,15 @@ export interface Route {
   tab: TabId | null;
   /** Subsección dentro de la pantalla (por ejemplo, "tarjetas" en Cuentas). */
   section: string | null;
+  /** Identificador de la entidad abierta (por ejemplo, una cuenta). */
+  param?: string;
   path: string;
 }
 
 const SECTIONS: Partial<Record<RouteName, readonly string[]>> = {
   cuentas: ['cuentas', 'tarjetas', 'deudas'],
   planificar: ['presupuestos', 'metas', 'calendario', 'suscripciones'],
+  ajustes: ['general', 'categorias'],
 };
 
 const TAB_OF: Record<RouteName, TabId | null> = {
@@ -30,8 +40,11 @@ const TAB_OF: Record<RouteName, TabId | null> = {
   planificar: 'planificar',
   reportes: null,
   ajustes: null,
+  cuenta: 'cuentas',
   'no-encontrada': null,
 };
+
+const ID_RE = /^[0-9a-f-]{8,64}$/i;
 
 const KNOWN = new Set<RouteName>(['movimientos', 'cuentas', 'planificar', 'reportes', 'ajustes']);
 
@@ -42,6 +55,14 @@ export function parseHash(hash: string): Route {
   if (segments.length === 0) return { name: 'inicio', tab: 'inicio', section: null, path: '/' };
 
   const [first, second, ...rest] = segments;
+  // Detalle de una cuenta: #/cuentas/cuenta/<id>
+  if (first === 'cuentas' && second === 'cuenta') {
+    const id = rest[0];
+    if (rest.length === 1 && id && ID_RE.test(id)) {
+      return { name: 'cuenta', tab: 'cuentas', section: null, path, param: id };
+    }
+    return { name: 'no-encontrada', tab: null, section: null, path };
+  }
   if (!first || !KNOWN.has(first as RouteName) || rest.length > 0) {
     return { name: 'no-encontrada', tab: null, section: null, path };
   }

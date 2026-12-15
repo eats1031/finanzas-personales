@@ -28,6 +28,7 @@ export default defineConfig(({ mode }) => ({
       $data: fileURLToPath(new URL('./src/data', import.meta.url)),
       $stores: fileURLToPath(new URL('./src/stores', import.meta.url)),
       $shared: fileURLToPath(new URL('./src/shared', import.meta.url)),
+      $backup: fileURLToPath(new URL('./src/backup', import.meta.url)),
     },
   },
   plugins: [

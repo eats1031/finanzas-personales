@@ -114,7 +114,7 @@ test.describe('navegación', () => {
     await page.goBack();
     await page.getByRole('link', { name: 'Configuración' }).click();
     await expect(page.getByTestId('page-ajustes')).toBeVisible();
-    await expect(page.getByTestId('app-version')).toHaveText('0.1.0');
+    await expect(page.getByTestId('app-version')).toHaveText(/^\d+\.\d+\.\d+$/);
   });
 
   test('una ruta desconocida muestra "no encontrada" sin romper la app', async ({ page }) => {
@@ -130,12 +130,17 @@ test.describe('navegación', () => {
     const sheet = page.getByTestId('quick-add');
     await expect(sheet).toBeVisible();
     await expect(sheet.getByText('Compra con tarjeta')).toBeVisible();
+    await expect(sheet.getByTestId('quick-card_purchase')).toBeDisabled();
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
-    await page.getByRole('button', { name: /Gasto/ }).first().click();
-    await expect(sheet).toBeVisible();
-    await sheet.getByRole('button', { name: 'Cerrar' }).click();
-    await expect(sheet).toBeHidden();
+    await page.getByTestId('add-button').click();
+    await sheet.getByTestId('quick-expense').click();
+    const form = page.getByTestId('movement-form');
+    await expect(form).toBeVisible();
+    // Sin cuentas, el formulario pide crear una primero.
+    await expect(form.getByText('Primero crea una cuenta')).toBeVisible();
+    await form.getByRole('button', { name: 'Cerrar' }).click();
+    await expect(form).toBeHidden();
   });
 });
 
