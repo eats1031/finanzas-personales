@@ -1,0 +1,166 @@
+<script lang="ts">
+  import { RefreshCw, WifiOff } from '@lucide/svelte';
+  import { router } from './router.svelte';
+  import TabBar from './TabBar.svelte';
+  import Sidebar from './Sidebar.svelte';
+  import NotFoundPage from './NotFoundPage.svelte';
+  import DashboardPage from '$features/dashboard/DashboardPage.svelte';
+  import MovementsPage from '$features/movements/MovementsPage.svelte';
+  import QuickAddSheet from '$features/movements/QuickAddSheet.svelte';
+  import AccountsHubPage from '$features/accounts/AccountsHubPage.svelte';
+  import PlanningHubPage from '$features/planning/PlanningHubPage.svelte';
+  import ReportsPage from '$features/reports/ReportsPage.svelte';
+  import SettingsPage from '$features/settings/SettingsPage.svelte';
+  import ToastHost from '$ui/components/ToastHost.svelte';
+  import Banner from '$ui/components/Banner.svelte';
+  import Button from '$ui/components/Button.svelte';
+  import { appStatus } from '$stores/app-status.svelte';
+
+  let addOpen = $state(false);
+  const route = $derived(router.route);
+  const preview = __APP_CHANNEL__ === 'preview';
+</script>
+
+{#if appStatus.db.state === 'error'}
+  <main class="fatal" data-testid="db-error">
+    <Banner tone="error" title="No se pudieron abrir tus datos">
+      <p>{appStatus.db.message}</p>
+      <p class="detail">Detalle técnico: {appStatus.db.detail}</p>
+    </Banner>
+    <Button onclick={() => location.reload()}><RefreshCw size={18} /> Reintentar</Button>
+  </main>
+{:else}
+  <Sidebar {route} onadd={() => (addOpen = true)} />
+
+  <div class="shell">
+    {#if preview}
+      <div class="preview" data-testid="preview-banner">
+        Vista previa · Fase 1 · No registres datos reales todavía
+      </div>
+    {/if}
+    {#if !appStatus.online}
+      <div class="offline" role="status">
+        <WifiOff size={14} aria-hidden="true" /> Sin conexión: la app sigue funcionando
+      </div>
+    {/if}
+
+    <main class="content" data-testid="page-{route.name}">
+      {#if appStatus.db.state === 'loading'}
+        <p class="loading" aria-live="polite">Abriendo tus datos…</p>
+      {:else if route.name === 'inicio'}
+        <DashboardPage onadd={() => (addOpen = true)} />
+      {:else if route.name === 'movimientos'}
+        <MovementsPage />
+      {:else if route.name === 'cuentas'}
+        <AccountsHubPage section={route.section ?? 'cuentas'} />
+      {:else if route.name === 'planificar'}
+        <PlanningHubPage section={route.section ?? 'presupuestos'} />
+      {:else if route.name === 'reportes'}
+        <ReportsPage />
+      {:else if route.name === 'ajustes'}
+        <SettingsPage />
+      {:else}
+        <NotFoundPage />
+      {/if}
+    </main>
+
+    {#if appStatus.updateAvailable}
+      <div class="update-bar" role="status" data-testid="update-banner">
+        <span>Hay una nueva versión disponible.</span>
+        <Button size="sm" onclick={() => appStatus.applyUpdate()}>Actualizar</Button>
+      </div>
+    {/if}
+  </div>
+
+  <TabBar {route} onadd={() => (addOpen = true)} />
+  <QuickAddSheet open={addOpen} onclose={() => (addOpen = false)} />
+  <ToastHost />
+{/if}
+
+<style>
+  .shell {
+    min-height: 100dvh;
+    padding-top: var(--safe-top);
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
+  }
+  @media (min-width: 960px) {
+    .shell {
+      margin-left: var(--sidebar-width);
+    }
+  }
+  .content {
+    max-width: var(--content-max);
+    margin: 0 auto;
+    padding: var(--space-3) var(--gutter)
+      calc(var(--tabbar-height) + var(--safe-bottom) + var(--space-8));
+  }
+  @media (min-width: 960px) {
+    .content {
+      padding: var(--space-8) var(--space-8) var(--space-10);
+    }
+  }
+  .preview,
+  .offline {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: 6px var(--gutter);
+    font-size: 12px;
+    font-weight: var(--fw-medium);
+    text-align: center;
+  }
+  .preview {
+    background: var(--warning-soft);
+    color: var(--warning);
+  }
+  .offline {
+    background: var(--sky-soft);
+    color: var(--info);
+  }
+  .loading {
+    padding: var(--space-10) 0;
+    text-align: center;
+    color: var(--text-2);
+  }
+  .update-bar {
+    position: fixed;
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: calc(var(--tabbar-height) + var(--safe-bottom) + var(--space-3));
+    z-index: 45;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    max-width: 480px;
+    margin: 0 auto;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-button);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-float);
+    font-size: var(--fs-caption);
+  }
+  @media (min-width: 960px) {
+    .update-bar {
+      bottom: var(--space-6);
+      left: calc(var(--sidebar-width) + var(--gutter));
+    }
+  }
+  .fatal {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: calc(var(--safe-top) + var(--space-10)) var(--gutter);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .detail {
+    margin-top: var(--space-2);
+    font-size: 12px;
+    opacity: 0.8;
+    word-break: break-word;
+  }
+</style>
