@@ -15,6 +15,7 @@
   import Banner from '$ui/components/Banner.svelte';
   import Button from '$ui/components/Button.svelte';
   import { appStatus } from '$stores/app-status.svelte';
+  import { PREVIEW_PHASE } from './release';
 
   let addOpen = $state(false);
   const route = $derived(router.route);
@@ -33,18 +34,23 @@
   <Sidebar {route} onadd={() => (addOpen = true)} />
 
   <div class="shell">
-    {#if preview}
-      <div class="preview" data-testid="preview-banner">
-        Vista previa · Fase 1 · No registres datos reales todavía
-      </div>
-    {/if}
-    {#if !appStatus.online}
-      <div class="offline" role="status">
-        <WifiOff size={14} aria-hidden="true" /> Sin conexión: la app sigue funcionando
-      </div>
-    {/if}
-
     <main class="content" data-testid="page-{route.name}">
+      {#if preview || !appStatus.online}
+        <!-- Avisos dentro del contenido, separados del borde superior: en iOS la franja
+             bajo la barra de estado se ve difuminada. -->
+        <div class="notices">
+          {#if preview}
+            <p class="notice preview" data-testid="preview-banner">
+              Vista previa · Fase {PREVIEW_PHASE} · No registres datos reales todavía
+            </p>
+          {/if}
+          {#if !appStatus.online}
+            <p class="notice offline" role="status">
+              <WifiOff size={14} aria-hidden="true" /> Sin conexión: la app sigue funcionando
+            </p>
+          {/if}
+        </div>
+      {/if}
       {#if appStatus.db.state === 'loading'}
         <p class="loading" aria-live="polite">Abriendo tus datos…</p>
       {:else if route.name === 'inicio'}
@@ -92,7 +98,7 @@
   .content {
     max-width: var(--content-max);
     margin: 0 auto;
-    padding: var(--space-3) var(--gutter)
+    padding: var(--space-4) var(--gutter)
       calc(var(--tabbar-height) + var(--safe-bottom) + var(--space-8));
   }
   @media (min-width: 960px) {
@@ -100,15 +106,22 @@
       padding: var(--space-8) var(--space-8) var(--space-10);
     }
   }
-  .preview,
-  .offline {
+  .notices {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+  .notice {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
-    padding: 6px var(--gutter);
+    padding: 6px var(--space-3);
+    border-radius: var(--radius-field);
     font-size: 12px;
     font-weight: var(--fw-medium);
+    line-height: 1.35;
     text-align: center;
   }
   .preview {

@@ -29,7 +29,7 @@ Estados: **Aprobada** (por el dueño) · **Pendiente de aprobación** · **En de
 
 ## Fase 1 · contenido
 
-PR #1 fusionado en `main` el 14/12/2026. La fase sigue pendiente de aprobación expresa.
+PRs #1 y #2 fusionados en `main` el 14/12/2026. Aprobada por el dueño tras su prueba en el iPhone (14/12/2026), con el ajuste B-6 de la franja de vista previa.
 
 - [x] Estructura, compilación, lint, tipos y pruebas
 - [x] Sistema de diseño y paleta
