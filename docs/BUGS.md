@@ -1,10 +1,11 @@
 # Errores y su estado
 
-| Id  | Fase | Descripción                                                                                                                 | Estado                                                                                            |
-| --- | ---- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| B-1 | 1    | Dexie 4 abre una base de un esquema más nuevo sin error, así que una app vieja en caché podría escribir sobre datos nuevos. | Corregido: `openDatabase` compara `meta.schemaVersion` y se niega a abrir. Prueba de integración. |
-| B-2 | 1    | El subtítulo del inicio decía "Diciembre De 2026" (CSS `capitalize` afecta todas las palabras).                             | Corregido: solo la primera letra en mayúscula. Prueba E2E.                                        |
-| B-3 | 1    | Se precargaban fuentes de alfabetos que la app no usa (griego, cirílico, vietnamita), +85 KB.                               | Corregido: solo subconjuntos latinos.                                                             |
+| Id  | Fase | Descripción                                                                                                                  | Estado                                                                                            |
+| --- | ---- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| B-1 | 1    | Dexie 4 abre una base de un esquema más nuevo sin error, así que una app vieja en caché podría escribir sobre datos nuevos.  | Corregido: `openDatabase` compara `meta.schemaVersion` y se niega a abrir. Prueba de integración. |
+| B-2 | 1    | El subtítulo del inicio decía "Diciembre De 2026" (CSS `capitalize` afecta todas las palabras).                              | Corregido: solo la primera letra en mayúscula. Prueba E2E.                                        |
+| B-4 | 1    | Se subió a la rama un commit con un error de tipos en `playwright.config.ts` (la verificación encadenada no detuvo el push). | Corregido en el commit siguiente; la verificación se ejecuta completa antes de cada push.         |
+| B-3 | 1    | Se precargaban fuentes de alfabetos que la app no usa (griego, cirílico, vietnamita), +85 KB.                                | Corregido: solo subconjuntos latinos.                                                             |
 
 ## Avisos conocidos (no bloquean)
 
