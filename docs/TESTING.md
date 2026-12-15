@@ -12,14 +12,14 @@ Los datos de prueba son siempre sintéticos. Nunca se usan datos financieros rea
 
 ## Fase 1 · resultados (14/12/2026)
 
-| Suite                                                    | Pruebas | Resultado         | Dónde se ejecutó                                                          |
-| -------------------------------------------------------- | ------- | ----------------- | ------------------------------------------------------------------------- |
-| Unitarias (dinero, fechas, resumen, rutas, preferencias) | 60      | Pasan             | Entorno del asistente, Node 22                                            |
-| Integración (IndexedDB)                                  | 8       | Pasan             | Entorno del asistente, fake-indexeddb                                     |
-| E2E móvil (perfil iPhone 17 Pro)                         | 27      | Pasan             | Entorno del asistente, Chrome 158                                         |
-| E2E escritorio (1280 × 800)                              | 2       | Pasan             | Entorno del asistente, Chrome 158                                         |
-| E2E en WebKit (motor de Safari)                          | 27      | Se ejecutan en CI | GitHub Actions (WebKit no se puede descargar en el entorno del asistente) |
-| Prueba física en iPhone                                  | —       | **Pendiente**     | La hace el dueño con la lista de abajo                                    |
+| Suite                                                    | Pruebas | Resultado     | Dónde se ejecutó                       |
+| -------------------------------------------------------- | ------- | ------------- | -------------------------------------- |
+| Unitarias (dinero, fechas, resumen, rutas, preferencias) | 60      | Pasan         | Entorno del asistente, Node 22         |
+| Integración (IndexedDB)                                  | 8       | Pasan         | Entorno del asistente, fake-indexeddb  |
+| E2E móvil (perfil iPhone 17 Pro)                         | 27      | Pasan         | Entorno del asistente, Chrome 158      |
+| E2E escritorio (1280 × 800)                              | 2       | Pasan         | Entorno del asistente, Chrome 158      |
+| E2E en Chromium y WebKit (motor de Safari)               | 56      | Pasan         | GitHub Actions, ejecución 49460400303  |
+| Prueba física en iPhone                                  | —       | **Pendiente** | La hace el dueño con la lista de abajo |
 
 Además: lint (ESLint + Prettier), tipos (svelte-check, 0 errores, 0 avisos), compilación y
 control `guard:data`.
