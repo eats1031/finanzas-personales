@@ -27,3 +27,7 @@ Versiones `0.x` = vista previa por fases; `1.0.0` = publicación oficial (Fase 8
 - Pruebas: 68 unitarias y de integración (Vitest) y 29 E2E (Playwright).
 - CI en GitHub Actions y despliegue de vista previa en GitHub Pages.
 - Documentación inicial.
+
+### Cambiado
+
+- Acciones de GitHub actualizadas a sus versiones con Node 24, sin avisos de obsolescencia.
