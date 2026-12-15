@@ -31,3 +31,5 @@ Versiones `0.x` = vista previa por fases; `1.0.0` = publicación oficial (Fase 8
 ### Cambiado
 
 - Acciones de GitHub actualizadas a sus versiones con Node 24, sin avisos de obsolescencia.
+- Los avisos de vista previa y sin conexión ahora son tarjetas dentro del contenido: en el iPhone
+  ya no quedan pegados a la barra de estado.
