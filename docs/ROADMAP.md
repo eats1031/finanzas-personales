@@ -29,6 +29,8 @@ Estados: **Aprobada** (por el dueño) · **Pendiente de aprobación** · **En de
 
 ## Fase 1 · contenido
 
+PR #1 fusionado en `main` el 14/12/2026. La fase sigue pendiente de aprobación expresa.
+
 - [x] Estructura, compilación, lint, tipos y pruebas
 - [x] Sistema de diseño y paleta
 - [x] Navegación
