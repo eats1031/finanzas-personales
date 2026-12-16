@@ -24,9 +24,10 @@ Versiones `0.x` = vista previa por fases; `1.0.0` = publicación oficial (Fase 8
 
 ### Corregido
 
-- B-17 a B-21 (ver docs/BUGS.md): historial lento con miles de movimientos, consultas
+- B-17 a B-22 (ver docs/BUGS.md): historial lento con miles de movimientos, consultas
   duplicadas, "Aún no hay movimientos" mientras cargaba, objetivos táctiles pequeños y saldo
-  largo desbordado en pantallas angostas.
+  largo desbordado en pantallas angostas, y un error de consola en Safari por una opción del
+  viewport que solo existe en Chrome para Android.
 
 ## [0.6.0] · Fase 6 · Copias de seguridad y migración
 
