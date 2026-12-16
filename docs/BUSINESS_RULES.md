@@ -85,6 +85,53 @@ cero, no se registra nada.
 Sobre la lista filtrada: ingresos y gastos ejecutados hasta hoy. Transferencias, ajustes y
 movimientos programados no entran en los totales.
 
+## Reglas de la Fase 3
+
+### Tarjetas de crédito
+
+- Una tarjeta es una cuenta de pasivo: su saldo es negativo cuando se debe. La deuda inicial se
+  registra como saldo inicial (no es gasto, porque esas compras son anteriores a la app).
+- Compra con tarjeta: el gasto cuenta **una sola vez, el día de la compra**, por el total, aunque
+  sea a varias cuotas. El pago de la tarjeta mueve dinero de una cuenta a la tarjeta y **no es
+  gasto** (caso 20).
+- Cuotas: de 1 a 48. Se reparten en partes iguales al centavo; la primera se factura en el corte
+  del mismo día de la compra o el siguiente. El plan es informativo y no incluye intereses.
+- Intereses y cuota de manejo son gastos cargados a la tarjeta (categorías del sistema
+  "Intereses y cargos financieros" y "Cuota de manejo", cambiables).
+- Avance en efectivo: sube la deuda y entra a una cuenta; no es ingreso ni gasto.
+- Cupo disponible = cupo − deuda (puede ser negativo si se sobregira, y se muestra así).
+  Utilización = deuda ÷ cupo, redondeada al entero.
+- Corte y pago: si el día no existe en el mes (31 en febrero), se usa el último día del mes.
+- Solo se guardan los últimos 4 dígitos, si el usuario quiere. Nunca el número completo ni el CVV.
+- Una tarjeta se archiva solo con deuda en cero; se elimina solo si no tiene movimientos.
+
+### Deudas y préstamos
+
+- Una deuda es una cuenta de pasivo. Si ya existía, el saldo pendiente es su saldo inicial (no
+  es ingreso). Si es nueva y el dinero entró a una cuenta, se registra un desembolso: la deuda
+  sube y la cuenta recibe el dinero, sin contar como ingreso.
+- Abono: sale de la cuenta capital + intereses. El capital baja la deuda; los intereses son gasto
+  de la categoría elegida (por defecto "Intereses y cargos financieros"). El capital no es gasto.
+- Porcentaje pagado = (valor inicial − saldo pendiente) ÷ valor inicial.
+- La próxima fecha de pago avanza según la frecuencia (semanal, cada 14 días, quincenal, mensual,
+  anual). La fecha estimada de fin, si no se escribe, se calcula con el saldo, la cuota y la próxima fecha (sin
+  intereses).
+
+### Presupuestos
+
+- Períodos: mensual (mes calendario), semanal (lunes a domingo) o personalizado (fechas).
+- Lo gastado = gastos ejecutados en las categorías del presupuesto dentro del período, **sin
+  importar el medio de pago** (incluye compras con tarjeta e intereses). Pagos de tarjeta,
+  transferencias y ajustes no cuentan.
+- Alertas al 50, 75, 90 y 100 %; el nivel se calcula con enteros (sin errores de redondeo). Con
+  90 % o más, el inicio muestra un aviso con texto, no solo con color.
+- Una categoría usada en un presupuesto no se puede eliminar (sí archivar).
+
+### Próximos pagos (inicio)
+
+- Cortes y fechas de pago de tarjetas (el pago solo si hay deuda) y cuotas de deudas con próxima
+  fecha, dentro de los próximos 30 días. Servicios y suscripciones llegan en la Fase 4.
+
 ## Redondeo
 
 - Reparto en cuotas: partes iguales; el residuo va a la última cuota (la suma es exacta).

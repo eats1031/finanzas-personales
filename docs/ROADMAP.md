@@ -10,8 +10,8 @@ Estados: **Aprobada** (por el dueño) · **Pendiente de aprobación** · **En de
 | ---- | ------------------------------- | ----------------------- | ----------------------------------------- |
 | 0    | Planificación                   | Aprobada (14/12/2026)   | Aprobación del diagnóstico                |
 | 1    | Repositorio y fundamentos       | Aprobada (14/12/2026)   | Compila, CI en verde, instalable          |
-| 2    | Núcleo financiero               | Pendiente de aprobación | Saldos reconstruibles y probados          |
-| 3    | Tarjetas, deudas y presupuestos | Pendiente               | Ningún gasto duplicado                    |
+| 2    | Núcleo financiero               | Aprobada (15/12/2026)   | Saldos reconstruibles y probados          |
+| 3    | Tarjetas, deudas y presupuestos | Pendiente de aprobación | Ningún gasto duplicado                    |
 | 4    | Ahorro y planificación          | Pendiente               | Lo programado no altera saldos            |
 | 5    | Estadísticas y reportes         | Pendiente               | Las cifras cuadran con los movimientos    |
 | 6    | Copias de seguridad y migración | Pendiente               | Exportar, borrar y restaurar sin pérdidas |
@@ -52,3 +52,14 @@ PRs #1 y #2 fusionados en `main` el 14/12/2026. Aprobada por el dueño tras su p
 - [x] Dashboard vivo y movimientos recientes
 - [x] Exportación básica de la copia de seguridad (adelantada desde la Fase 6)
 - [x] Verificación de integridad
+
+## Fase 3 · contenido
+
+- [x] Tarjetas de crédito (crear, editar, archivar, detalle con cupo, uso, corte y pago)
+- [x] Compras con tarjeta de una o varias cuotas, con plan de cuotas
+- [x] Pago de tarjeta, intereses, cuota de manejo y avance en efectivo
+- [x] Deudas y préstamos con desembolso opcional
+- [x] Abonos con capital e intereses separados y abonos extraordinarios
+- [x] Presupuestos mensuales, semanales y personalizados con alertas 50/75/90/100 %
+- [x] Próximos pagos y presupuestos en el inicio
+- [x] Ningún gasto duplicado al pagar una tarjeta (casos 6, 7 y 20)

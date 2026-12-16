@@ -13,8 +13,11 @@
     MOVEMENT_KIND_LABELS,
     PAYMENT_METHODS,
     isPhase2Kind,
+    isMovementKind,
+    TWO_ACCOUNT_KINDS,
   } from '$domain/operations/movements';
   import { formatDateCO } from '$domain/dates/dates';
+  import { planProgress } from '$domain/cards/cards';
   import { deleteMovement } from '$data/repositories/movements';
   import { ValidationError } from '$domain/validation/errors';
 
@@ -28,6 +31,12 @@
     if (!tx) return null;
     return buildMovementItems({ ...$ledger, transactions: [tx] }, appStatus.today)[0] ?? null;
   });
+  const twoAccounts = $derived(
+    !!item && isMovementKind(item.kind) && TWO_ACCOUNT_KINDS.has(item.kind),
+  );
+  const plan = $derived(
+    item ? $ledger?.installmentPlans.find((p) => p.transactionId === item.id) : undefined,
+  );
 
   $effect(() => {
     if (ui.detail) untrack(() => (confirming = false));
@@ -67,7 +76,7 @@
 >
   {#if item}
     <div class="hero">
-      <Money value={item.amount} mode={item.kind === 'transfer' ? 'plain' : 'flow'} size="large" />
+      <Money value={item.amount} mode={twoAccounts ? 'plain' : 'flow'} size="large" />
       <p class="desc">{item.description}</p>
     </div>
     <dl class="info">
@@ -75,7 +84,7 @@
         <dt>Fecha</dt>
         <dd>{formatDateCO(item.date)}{item.pending ? ' · Programado' : ''}</dd>
       </div>
-      {#if item.kind === 'transfer'}
+      {#if twoAccounts}
         <div>
           <dt>Desde</dt>
           <dd>{item.accountName}</dd>
@@ -94,6 +103,26 @@
         <div>
           <dt>Categoría</dt>
           <dd>{item.categoryName}</dd>
+        </div>
+      {/if}
+      {#if item.kind === 'debt_payment'}
+        <div>
+          <dt>Capital</dt>
+          <dd><Money value={item.toAmount ?? 0} size="small" /></dd>
+        </div>
+        <div>
+          <dt>Intereses</dt>
+          <dd><Money value={item.interest ?? 0} size="small" /></dd>
+        </div>
+        <div>
+          <dt>Tipo de pago</dt>
+          <dd>{item.extraPayment ? 'Abono extraordinario' : 'Cuota'}</dd>
+        </div>
+      {/if}
+      {#if plan}
+        <div>
+          <dt>Cuotas</dt>
+          <dd>{planProgress(plan, appStatus.today).billed} de {plan.installments} facturadas</dd>
         </div>
       {/if}
       {#if item.paymentMethod}
@@ -116,7 +145,7 @@
         <Button variant="secondary" onclick={() => ui.editMovement(item.id)}>
           <Pencil size={18} aria-hidden="true" /> Editar
         </Button>
-        {#if item.kind !== 'adjustment'}
+        {#if item.kind !== 'adjustment' && item.kind !== 'loan_disbursement'}
           <Button variant="secondary" onclick={() => ui.duplicateMovement(item.id)}>
             <Copy size={18} aria-hidden="true" /> Duplicar
           </Button>

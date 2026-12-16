@@ -14,6 +14,8 @@ export type RouteName =
   | 'reportes'
   | 'ajustes'
   | 'cuenta'
+  | 'tarjeta'
+  | 'deuda'
   | 'no-encontrada';
 
 export interface Route {
@@ -41,6 +43,8 @@ const TAB_OF: Record<RouteName, TabId | null> = {
   reportes: null,
   ajustes: null,
   cuenta: 'cuentas',
+  tarjeta: 'cuentas',
+  deuda: 'cuentas',
   'no-encontrada': null,
 };
 
@@ -55,11 +59,11 @@ export function parseHash(hash: string): Route {
   if (segments.length === 0) return { name: 'inicio', tab: 'inicio', section: null, path: '/' };
 
   const [first, second, ...rest] = segments;
-  // Detalle de una cuenta: #/cuentas/cuenta/<id>
-  if (first === 'cuentas' && second === 'cuenta') {
+  // Detalle: #/cuentas/cuenta/<id>, #/cuentas/tarjeta/<id>, #/cuentas/deuda/<id>
+  if (first === 'cuentas' && (second === 'cuenta' || second === 'tarjeta' || second === 'deuda')) {
     const id = rest[0];
     if (rest.length === 1 && id && ID_RE.test(id)) {
-      return { name: 'cuenta', tab: 'cuentas', section: null, path, param: id };
+      return { name: second, tab: 'cuentas', section: null, path, param: id };
     }
     return { name: 'no-encontrada', tab: null, section: null, path };
   }

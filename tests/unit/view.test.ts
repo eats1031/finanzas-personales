@@ -253,3 +253,63 @@ describe('dos cifras decimales', () => {
     expect(formatCOP(10_001)).toBe('$\u00A0100,01');
   });
 });
+
+describe('totales sin gastos duplicados (Fase 3)', () => {
+  it('compra con tarjeta = gasto; pago de tarjeta = 0; abono = solo intereses', () => {
+    const tx = (id: string, kind: Transaction['kind']) =>
+      ({
+        id,
+        kind,
+        date: '2026-12-10',
+        status: 'executed',
+        description: id,
+        createdAt: T(1),
+        updatedAt: T(1),
+      }) as Transaction;
+    const data = {
+      transactions: [
+        tx('compra', 'card_purchase'),
+        tx('pago', 'card_payment'),
+        tx('abono', 'debt_payment'),
+        tx('avance', 'card_advance'),
+      ],
+      postings: [
+        { id: 'a', transactionId: 'compra', accountId: 'visa', amount: -80_000 },
+        { id: 'b', transactionId: 'compra', categoryId: 'comida', amount: 80_000 },
+        { id: 'c', transactionId: 'pago', accountId: 'banco', amount: -80_000 },
+        { id: 'd', transactionId: 'pago', accountId: 'visa', amount: 80_000 },
+        { id: 'e', transactionId: 'abono', accountId: 'banco', amount: -62_000 },
+        { id: 'f', transactionId: 'abono', accountId: 'moto', amount: 50_000 },
+        { id: 'g', transactionId: 'abono', categoryId: 'comida', amount: 12_000 },
+        { id: 'h', transactionId: 'avance', accountId: 'visa', amount: -10_000 },
+        { id: 'i', transactionId: 'avance', accountId: 'banco', amount: 10_000 },
+      ] as Posting[],
+      accounts: [
+        { id: 'banco', name: 'Banco' },
+        { id: 'visa', name: 'Visa' },
+        { id: 'moto', name: 'Moto' },
+      ] as Account[],
+      categories,
+    };
+    const list = buildMovementItems(data, '2026-12-14');
+    expect(totalsOf(list)).toEqual({ income: 0, expense: 92_000, net: -92_000, count: 4 });
+    const by = Object.fromEntries(list.map((i) => [i.id, i]));
+    expect(by.pago).toMatchObject({
+      amount: 80_000,
+      accountName: 'Banco',
+      toAccountName: 'Visa',
+      expenseEffect: 0,
+    });
+    expect(by.abono).toMatchObject({
+      amount: 62_000,
+      toAccountName: 'Moto',
+      interest: 12_000,
+      expenseEffect: 12_000,
+    });
+    expect(by.compra).toMatchObject({
+      amount: -80_000,
+      accountName: 'Visa',
+      expenseEffect: 80_000,
+    });
+  });
+});

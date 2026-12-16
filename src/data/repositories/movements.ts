@@ -6,7 +6,8 @@
 import { db as defaultDb, type FinanzasDB } from '../db';
 import { writeAtomically } from '../database-service';
 import { currentBalance, loadMovementContext } from './context';
-import type { Id, Transaction } from '$domain/types';
+import type { Id, InstallmentPlan, Transaction } from '$domain/types';
+import { installmentSchedule } from '$domain/cards/cards';
 import {
   buildPostings,
   isPhase2Kind,
@@ -14,13 +15,37 @@ import {
   validateMovement,
   MOVEMENT_KIND_LABELS,
   type MovementInput,
+  type MovementKind,
 } from '$domain/operations/movements';
 import { ValidationError } from '$domain/validation/errors';
 import { formatCOP, isCents } from '$domain/money/money';
 import { todayInBogota, type ISODate } from '$domain/dates/dates';
 import { newId, nowTimestamp } from '$shared/ids';
 
-const STORES = ['transactions', 'postings', 'accounts', 'categories'] as const;
+const STORES = [
+  'transactions',
+  'postings',
+  'accounts',
+  'categories',
+  'installmentPlans',
+  'cardDetails',
+] as const;
+
+/** Plan de cuotas de una compra diferida (más de una cuota). */
+async function savePlan(db: FinanzasDB, txId: Id, v: MovementInput): Promise<Id | undefined> {
+  await db.installmentPlans.where('transactionId').equals(txId).delete();
+  if (v.kind !== 'card_purchase' || (v.installments ?? 1) <= 1) return undefined;
+  const card = await db.cardDetails.get(v.accountId);
+  if (!card) throw new ValidationError({ accountId: 'Faltan los datos de la tarjeta.' });
+  const plan: InstallmentPlan = {
+    id: newId(),
+    transactionId: txId,
+    installments: v.installments!,
+    schedule: installmentSchedule(v.date, v.amount, v.installments!, card.statementDay),
+  };
+  await db.installmentPlans.add(plan);
+  return plan.id;
+}
 
 /** Resumen para la auditoría. No debe fallar con datos inválidos: la validación va después. */
 function auditSummary(input: MovementInput): string {
@@ -51,9 +76,12 @@ export async function createMovement(
         description: v.description,
         ...(v.notes ? { notes: v.notes } : {}),
         ...(v.paymentMethod ? { paymentMethod: v.paymentMethod } : {}),
+        ...(v.extraPayment ? { extraPayment: true } : {}),
         createdAt: now,
         updatedAt: now,
       };
+      const planId = await savePlan(db, id, v);
+      if (planId) tx.installmentPlanId = planId;
       await db.transactions.add(tx);
       await db.postings.bulkAdd(buildPostings(v, id, ctx.adjustmentCategoryId, newId));
     },
@@ -75,7 +103,7 @@ export async function updateMovement(
       const current = await db.transactions.get(id);
       if (!current) throw new ValidationError({ form: 'El movimiento ya no existe.' });
       if (!isPhase2Kind(current.kind)) {
-        throw new ValidationError({ form: 'Este tipo de movimiento se edita desde su módulo.' });
+        throw new ValidationError({ form: 'Este tipo de movimiento no se puede editar aquí.' });
       }
       const ctx = await loadMovementContext(db);
       const result = validateMovement(input, ctx);
@@ -89,10 +117,13 @@ export async function updateMovement(
         description: v.description,
         ...(v.notes ? { notes: v.notes } : {}),
         ...(v.paymentMethod ? { paymentMethod: v.paymentMethod } : {}),
+        ...(v.extraPayment ? { extraPayment: true } : {}),
         ...(current.recurrenceId ? { recurrenceId: current.recurrenceId } : {}),
         createdAt: current.createdAt,
         updatedAt: nowTimestamp(),
       };
+      const planId = await savePlan(db, id, v);
+      if (planId) tx.installmentPlanId = planId;
       await db.postings.where('transactionId').equals(id).delete();
       await db.transactions.put(tx);
       await db.postings.bulkAdd(buildPostings(v, id, ctx.adjustmentCategoryId, newId));
@@ -103,11 +134,12 @@ export async function updateMovement(
 
 export async function deleteMovement(id: Id, db: FinanzasDB = defaultDb): Promise<void> {
   await writeAtomically(
-    ['transactions', 'postings'],
+    ['transactions', 'postings', 'installmentPlans'],
     { action: 'delete', entity: 'transaction', entityId: id, summary: 'Movimiento eliminado' },
     async () => {
       const current = await db.transactions.get(id);
       if (!current) throw new ValidationError({ form: 'El movimiento ya no existe.' });
+      await db.installmentPlans.where('transactionId').equals(id).delete();
       await db.postings.where('transactionId').equals(id).delete();
       await db.transactions.delete(id);
     },
@@ -123,7 +155,8 @@ export async function loadMovementInput(
   const tx = await db.transactions.get(id);
   if (!tx || !isPhase2Kind(tx.kind)) return null;
   const postings = await db.postings.where('transactionId').equals(id).toArray();
-  return movementFromLedger(tx, postings);
+  const plan = await db.installmentPlans.where('transactionId').equals(id).first();
+  return movementFromLedger(tx, postings, plan);
 }
 
 /**
@@ -156,7 +189,7 @@ export async function adjustBalanceTo(
 
 /** Cuenta y categoría del último movimiento de un tipo, para proponerlas en el formulario. */
 export async function lastUsedFor(
-  kind: 'income' | 'expense' | 'transfer',
+  kind: MovementKind,
   db: FinanzasDB = defaultDb,
 ): Promise<{ accountId?: Id; toAccountId?: Id; categoryId?: Id }> {
   const last = await db.transactions

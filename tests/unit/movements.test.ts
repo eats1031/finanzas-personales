@@ -250,3 +250,268 @@ describe('asientos', () => {
     });
   });
 });
+
+describe('movimientos de tarjetas y deudas (Fase 3)', () => {
+  const ctx3: MovementContext = {
+    ...ctx,
+    accounts: new Map(
+      [
+        acc('banco'),
+        acc('visa', { kind: 'credit_card' }),
+        acc('moto', { kind: 'loan' }),
+        acc('visa-vieja', { kind: 'credit_card', status: 'archived' }),
+      ].map((a) => [a.id, a]),
+    ),
+  };
+  const base = { date: '2026-12-14', description: '' };
+  const v = (input: MovementInput) => validateMovement(input, ctx3);
+  const errs = (input: MovementInput) => {
+    const r = v(input);
+    return r.ok ? {} : r.errors;
+  };
+
+  it('compra con tarjeta: exige tarjeta, categoría de gasto y entre 1 y 48 cuotas', () => {
+    const ok = v({
+      ...base,
+      kind: 'card_purchase',
+      amount: 300,
+      accountId: 'visa',
+      categoryId: 'comida',
+      installments: 6,
+    });
+    expect(ok).toMatchObject({ ok: true, value: { installments: 6, description: 'Alimentación' } });
+    expect(
+      v({ ...base, kind: 'card_purchase', amount: 300, accountId: 'visa', categoryId: 'comida' })
+        .ok && true,
+    ).toBe(true);
+    expect(
+      errs({
+        ...base,
+        kind: 'card_purchase',
+        amount: 300,
+        accountId: 'banco',
+        categoryId: 'comida',
+      }),
+    ).toHaveProperty('accountId');
+    expect(
+      errs({
+        ...base,
+        kind: 'card_purchase',
+        amount: 300,
+        accountId: 'visa-vieja',
+        categoryId: 'comida',
+      }),
+    ).toHaveProperty('accountId');
+    expect(
+      errs({
+        ...base,
+        kind: 'card_purchase',
+        amount: 300,
+        accountId: 'visa',
+        categoryId: 'salario',
+      }),
+    ).toHaveProperty('categoryId');
+    expect(
+      errs({
+        ...base,
+        kind: 'card_purchase',
+        amount: 300,
+        accountId: 'visa',
+        categoryId: 'comida',
+        installments: 0,
+      }),
+    ).toHaveProperty('installments');
+    expect(
+      errs({
+        ...base,
+        kind: 'card_purchase',
+        amount: 300,
+        accountId: 'visa',
+        categoryId: 'comida',
+        installments: 49,
+      }),
+    ).toHaveProperty('installments');
+    expect(
+      errs({
+        ...base,
+        kind: 'card_purchase',
+        amount: 300,
+        accountId: 'visa',
+        categoryId: 'comida',
+        installments: 2.5,
+      }),
+    ).toHaveProperty('installments');
+  });
+
+  it('pago de tarjeta: de una cuenta de dinero a una tarjeta', () => {
+    expect(
+      errs({ ...base, kind: 'card_payment', amount: 300, accountId: 'banco', toAccountId: 'visa' }),
+    ).toEqual({});
+    expect(
+      errs({ ...base, kind: 'card_payment', amount: 300, accountId: 'banco', toAccountId: 'moto' }),
+    ).toHaveProperty('toAccountId');
+    expect(
+      errs({ ...base, kind: 'card_payment', amount: 300, accountId: 'visa', toAccountId: 'visa' }),
+    ).toHaveProperty('accountId');
+  });
+
+  it('abono a deuda: capital positivo; los intereses exigen categoría de gasto', () => {
+    expect(
+      errs({ ...base, kind: 'debt_payment', amount: 500, accountId: 'banco', toAccountId: 'moto' }),
+    ).toEqual({});
+    expect(
+      errs({
+        ...base,
+        kind: 'debt_payment',
+        amount: 500,
+        interest: 120,
+        accountId: 'banco',
+        toAccountId: 'moto',
+      }),
+    ).toHaveProperty('categoryId');
+    expect(
+      errs({
+        ...base,
+        kind: 'debt_payment',
+        amount: 500,
+        interest: -1,
+        accountId: 'banco',
+        toAccountId: 'moto',
+        categoryId: 'comida',
+      }),
+    ).toHaveProperty('interest');
+    expect(
+      errs({
+        ...base,
+        kind: 'debt_payment',
+        amount: 0,
+        interest: 100,
+        accountId: 'banco',
+        toAccountId: 'moto',
+        categoryId: 'comida',
+      }),
+    ).toHaveProperty('amount');
+    const r = v({
+      ...base,
+      kind: 'debt_payment',
+      amount: 500,
+      interest: 0,
+      accountId: 'banco',
+      toAccountId: 'moto',
+      categoryId: 'comida',
+      extraPayment: true,
+    });
+    expect(r.ok && r.value).toEqual({
+      ...base,
+      kind: 'debt_payment',
+      amount: 500,
+      accountId: 'banco',
+      toAccountId: 'moto',
+      extraPayment: true,
+      description: 'Abono a deuda',
+    });
+  });
+
+  it('el ajuste de saldo acepta tarjetas y deudas', () => {
+    expect(errs({ ...base, kind: 'adjustment', amount: -500, accountId: 'visa' })).toEqual({});
+  });
+
+  let n = 0;
+  const id = () => `q${++n}`;
+  const cases: [string, MovementInput, [string | undefined, string | undefined, number][]][] = [
+    [
+      'compra con tarjeta',
+      {
+        ...base,
+        kind: 'card_purchase',
+        amount: 300,
+        accountId: 'visa',
+        categoryId: 'comida',
+        installments: 1,
+      },
+      [
+        ['visa', undefined, -300],
+        [undefined, 'comida', 300],
+      ],
+    ],
+    [
+      'intereses',
+      { ...base, kind: 'interest', amount: 40, accountId: 'visa', categoryId: 'comida' },
+      [
+        ['visa', undefined, -40],
+        [undefined, 'comida', 40],
+      ],
+    ],
+    [
+      'avance',
+      { ...base, kind: 'card_advance', amount: 200, accountId: 'visa', toAccountId: 'banco' },
+      [
+        ['visa', undefined, -200],
+        ['banco', undefined, 200],
+      ],
+    ],
+    [
+      'pago de tarjeta',
+      { ...base, kind: 'card_payment', amount: 250, accountId: 'banco', toAccountId: 'visa' },
+      [
+        ['banco', undefined, -250],
+        ['visa', undefined, 250],
+      ],
+    ],
+    [
+      'abono con intereses',
+      {
+        ...base,
+        kind: 'debt_payment',
+        amount: 500,
+        interest: 120,
+        accountId: 'banco',
+        toAccountId: 'moto',
+        categoryId: 'comida',
+      },
+      [
+        ['banco', undefined, -620],
+        ['moto', undefined, 500],
+        [undefined, 'comida', 120],
+      ],
+    ],
+    [
+      'desembolso',
+      { ...base, kind: 'loan_disbursement', amount: 9000, accountId: 'moto', toAccountId: 'banco' },
+      [
+        ['moto', undefined, -9000],
+        ['banco', undefined, 9000],
+      ],
+    ],
+  ];
+
+  it.each(cases)('%s: asientos que suman cero', (_n, input, expected) => {
+    const postings = buildPostings(input, 'tx', 'ajustes', id);
+    expect(sumCents(postings.map((p) => p.amount))).toBe(0);
+    expect(postings.map((p) => [p.accountId, p.categoryId, p.amount])).toEqual(expected);
+  });
+
+  it.each(cases)('%s: se reconstruye desde lo guardado', (_n, input) => {
+    const tx: Transaction = {
+      id: 'tx',
+      date: input.date,
+      kind: input.kind,
+      status: 'executed',
+      description: 'd',
+      createdAt: T,
+      updatedAt: T,
+    };
+    const plan =
+      input.kind === 'card_purchase'
+        ? { id: 'p', transactionId: 'tx', installments: 1, schedule: [] }
+        : undefined;
+    const back = movementFromLedger(tx, buildPostings(input, 'tx', 'ajustes', id), plan);
+    expect(back).toMatchObject({
+      kind: input.kind,
+      amount: input.amount,
+      accountId: input.accountId,
+      ...(input.toAccountId ? { toAccountId: input.toAccountId } : {}),
+      ...(input.interest ? { interest: input.interest, categoryId: input.categoryId } : {}),
+    });
+  });
+});

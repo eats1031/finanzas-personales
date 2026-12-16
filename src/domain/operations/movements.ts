@@ -1,27 +1,82 @@
 /**
- * Movimientos del núcleo financiero (Fase 2): ingreso, gasto, transferencia y ajuste de saldo.
+ * Movimientos: cada uno se convierte en asientos que suman cero (docs/BUSINESS_RULES.md).
  *
- * Cada movimiento se convierte en asientos que suman cero (docs/BUSINESS_RULES.md):
- *   ingreso        cuenta +X · categoría de ingreso −X
- *   gasto          cuenta −X · categoría de gasto +X
- *   transferencia  origen −X · destino +X            (sin categorías: no es ingreso ni gasto)
- *   ajuste         cuenta ±X · categoría neutral ∓X  (no es ingreso ni gasto)
+ * Fase 2
+ *   ingreso             cuenta +X · categoría de ingreso −X
+ *   gasto               cuenta −X · categoría de gasto +X
+ *   transferencia       origen −X · destino +X                 (no es ingreso ni gasto)
+ *   ajuste              cuenta ±X · categoría neutral ∓X        (no es ingreso ni gasto)
+ * Fase 3
+ *   compra con tarjeta  tarjeta −X · categoría de gasto +X      (gasto + deuda; una sola vez)
+ *   intereses / cargo   tarjeta −X · categoría de gasto +X
+ *   avance              tarjeta −X · cuenta +X                 (deuda, no es ingreso)
+ *   pago de tarjeta     cuenta −X · tarjeta +X                 (baja la deuda; NO es gasto)
+ *   abono a deuda       cuenta −(C+I) · préstamo +C · intereses +I
+ *   desembolso          préstamo −X · cuenta +X                (deuda, no es ingreso)
  */
 import { z } from 'zod/mini';
-import type { Account, Category, Id, Posting, Transaction } from '../types';
+import type { Account, Category, Id, InstallmentPlan, Posting, Transaction } from '../types';
 import { isLiability } from '../types';
 import { MAX_ABS_CENTS, negate, type Cents } from '../money/money';
 import { isISODate, type ISODate } from '../dates/dates';
 import { zodFieldErrors, type FieldErrors, type Result } from '../validation/errors';
 
-export type MovementKind = 'income' | 'expense' | 'transfer' | 'adjustment';
+export type MovementKind =
+  | 'income'
+  | 'expense'
+  | 'transfer'
+  | 'adjustment'
+  | 'card_purchase'
+  | 'interest'
+  | 'fee'
+  | 'card_advance'
+  | 'card_payment'
+  | 'debt_payment'
+  | 'loan_disbursement';
+
+export const MOVEMENT_KINDS: readonly MovementKind[] = [
+  'income',
+  'expense',
+  'transfer',
+  'adjustment',
+  'card_purchase',
+  'interest',
+  'fee',
+  'card_advance',
+  'card_payment',
+  'debt_payment',
+  'loan_disbursement',
+];
 
 export const MOVEMENT_KIND_LABELS: Record<MovementKind, string> = {
   income: 'Ingreso',
   expense: 'Gasto',
   transfer: 'Transferencia',
   adjustment: 'Ajuste de saldo',
+  card_purchase: 'Compra con tarjeta',
+  interest: 'Intereses de tarjeta',
+  fee: 'Cargo de tarjeta',
+  card_advance: 'Avance',
+  card_payment: 'Pago de tarjeta',
+  debt_payment: 'Abono a deuda',
+  loan_disbursement: 'Desembolso de préstamo',
 };
+
+/** Tipos que mueven valor entre dos cuentas (origen → destino) sin ser ingreso ni gasto. */
+export const TWO_ACCOUNT_KINDS: ReadonlySet<MovementKind> = new Set([
+  'transfer',
+  'card_advance',
+  'card_payment',
+  'debt_payment',
+  'loan_disbursement',
+]);
+
+/** Tipos que se cargan a una tarjeta con una categoría de gasto. */
+export const CARD_CHARGE_KINDS: ReadonlySet<MovementKind> = new Set([
+  'card_purchase',
+  'interest',
+  'fee',
+]);
 
 export const PAYMENT_METHODS = {
   cash: 'Efectivo',
@@ -33,20 +88,34 @@ export const PAYMENT_METHODS = {
 } as const;
 export type PaymentMethod = keyof typeof PAYMENT_METHODS;
 
+export const MAX_INSTALLMENTS = 48;
+
 export interface MovementInput {
   kind: MovementKind;
   date: ISODate;
-  /** Positivo. En un ajuste, con signo: + sube el saldo, − lo baja. */
+  /**
+   * Positivo. En un ajuste, con signo (+ sube el saldo, − lo baja).
+   * En un abono a deuda: el capital (lo que baja la deuda).
+   */
   amount: Cents;
   description: string;
   notes?: string;
-  /** Cuenta destino (ingreso), origen (gasto, transferencia) o ajustada (ajuste). */
+  /**
+   * Cuenta principal: destino (ingreso), origen (gasto, transferencia, pago de tarjeta, abono),
+   * la tarjeta (compra, cargo, avance), el préstamo (desembolso) o la cuenta ajustada.
+   */
   accountId: Id;
-  /** Cuenta destino de una transferencia. */
+  /** Destino: cuenta (transferencia, avance, desembolso), tarjeta (pago) o préstamo (abono). */
   toAccountId?: Id;
-  /** Categoría de un ingreso o gasto. */
+  /** Categoría de ingreso o gasto; en un abono, la categoría de los intereses. */
   categoryId?: Id;
   paymentMethod?: PaymentMethod;
+  /** Compra con tarjeta: número de cuotas (1 = una sola cuota). */
+  installments?: number;
+  /** Abono a deuda: intereses incluidos en el pago, además del capital. */
+  interest?: Cents;
+  /** Abono a deuda: abono extraordinario (fuera de la cuota). */
+  extraPayment?: boolean;
 }
 
 export interface MovementContext {
@@ -63,15 +132,20 @@ export function maxDate(today: ISODate): ISODate {
   return `${Number(today.slice(0, 4)) + 1}${today.slice(4)}`.replace('-02-29', '-02-28');
 }
 
+const centsSchema = (empty: string) =>
+  z.number({ error: empty }).check(
+    z.refine(Number.isSafeInteger, 'Escribe un valor válido.'),
+    z.refine((v) => Math.abs(v) <= MAX_ABS_CENTS, 'El valor es demasiado grande.'),
+  );
+
 const baseSchema = z.object({
-  kind: z.enum(['income', 'expense', 'transfer', 'adjustment']),
+  kind: z.enum(MOVEMENT_KINDS as [MovementKind, ...MovementKind[]], {
+    error: 'Tipo de movimiento inválido.',
+  }),
   date: z
     .string({ error: 'Elige una fecha válida.' })
     .check(z.refine(isISODate, 'Elige una fecha válida.')),
-  amount: z.number({ error: 'Escribe el valor.' }).check(
-    z.refine(Number.isSafeInteger, 'Escribe un valor válido.'),
-    z.refine((v) => Math.abs(v) <= MAX_ABS_CENTS, 'El valor es demasiado grande.'),
-  ),
+  amount: centsSchema('Escribe el valor.'),
   description: z.string().check(z.trim(), z.maxLength(80, 'Máximo 80 caracteres.')),
   notes: z.optional(z.string().check(z.trim(), z.maxLength(500, 'Máximo 500 caracteres.'))),
   accountId: z.string({ error: 'Elige una cuenta.' }).check(z.minLength(1, 'Elige una cuenta.')),
@@ -80,10 +154,47 @@ const baseSchema = z.object({
   paymentMethod: z.optional(
     z.enum(Object.keys(PAYMENT_METHODS) as [PaymentMethod, ...PaymentMethod[]]),
   ),
+  installments: z.optional(z.number({ error: 'Número de cuotas inválido.' })),
+  interest: z.optional(centsSchema('Escribe los intereses.')),
+  extraPayment: z.optional(z.boolean()),
 });
 
-function usableAccount(account: Account | undefined): boolean {
-  return !!account && account.status === 'active' && !isLiability(account.kind);
+type Role = 'money' | 'card' | 'loan' | 'any';
+
+/** Qué tipo de cuenta exige cada tipo de movimiento en el origen (`from`) y en el destino (`to`). */
+const ROLES: Record<MovementKind, { from: Role; to?: Role }> = {
+  income: { from: 'money' },
+  expense: { from: 'money' },
+  transfer: { from: 'money', to: 'money' },
+  adjustment: { from: 'any' },
+  card_purchase: { from: 'card' },
+  interest: { from: 'card' },
+  fee: { from: 'card' },
+  card_advance: { from: 'card', to: 'money' },
+  card_payment: { from: 'money', to: 'card' },
+  debt_payment: { from: 'money', to: 'loan' },
+  loan_disbursement: { from: 'loan', to: 'money' },
+};
+
+const ROLE_ERRORS: Record<Role, string> = {
+  money: 'Elige una cuenta activa.',
+  card: 'Elige una tarjeta de crédito activa.',
+  loan: 'Elige una deuda activa.',
+  any: 'Elige una cuenta activa.',
+};
+
+function fits(account: Account | undefined, role: Role): account is Account {
+  if (!account || account.status !== 'active') return false;
+  if (role === 'any') return true;
+  if (role === 'money') return !isLiability(account.kind);
+  if (role === 'card') return account.kind === 'credit_card';
+  return account.kind === 'loan';
+}
+
+function categoryKindOf(kind: MovementKind): 'income' | 'expense' | null {
+  if (kind === 'income') return 'income';
+  if (kind === 'expense' || CARD_CHARGE_KINDS.has(kind)) return 'expense';
+  return null;
 }
 
 /** Valida y normaliza un movimiento. Los mensajes están listos para el formulario. */
@@ -95,6 +206,7 @@ export function validateMovement(
   if (!parsed.success) return { ok: false, errors: zodFieldErrors(parsed.error) };
   const v = parsed.data;
   const errors: FieldErrors = {};
+  const roles = ROLES[v.kind];
 
   if (v.kind === 'adjustment') {
     if (v.amount === 0) errors.amount = 'El ajuste no cambia el saldo.';
@@ -105,36 +217,53 @@ export function validateMovement(
   else if (v.date > maxDate(ctx.today))
     errors.date = 'La fecha no puede ser de más de un año adelante.';
 
-  const account = ctx.accounts.get(v.accountId);
-  if (!usableAccount(account)) errors.accountId = 'Elige una cuenta activa.';
-  else if (account && v.date < account.openingDate)
+  const from = ctx.accounts.get(v.accountId);
+  if (!fits(from, roles.from)) errors.accountId = ROLE_ERRORS[roles.from];
+  else if (v.date < from.openingDate)
     errors.date = 'La fecha es anterior a la creación de la cuenta.';
 
+  if (roles.to) {
+    const to = v.toAccountId ? ctx.accounts.get(v.toAccountId) : undefined;
+    if (!fits(to, roles.to)) {
+      errors.toAccountId =
+        v.kind === 'transfer' ? 'Elige la cuenta de destino.' : ROLE_ERRORS[roles.to];
+    } else if (v.toAccountId === v.accountId) {
+      errors.toAccountId = 'El origen y el destino deben ser cuentas distintas.';
+    } else if (v.date < to.openingDate) {
+      errors.date = 'La fecha es anterior a la creación de la cuenta de destino.';
+    }
+  }
+
   let categoryName = '';
-  if (v.kind === 'income' || v.kind === 'expense') {
+  const catKind = categoryKindOf(v.kind);
+  const interest = v.kind === 'debt_payment' ? (v.interest ?? 0) : 0;
+  if (catKind) {
     const category = v.categoryId ? ctx.categories.get(v.categoryId) : undefined;
-    if (!category || category.type !== v.kind || category.archived) {
+    if (!category || category.type !== catKind || category.archived) {
       errors.categoryId = 'Elige una categoría.';
     } else categoryName = category.name;
   }
+  if (v.kind === 'debt_payment') {
+    if (interest < 0) errors.interest = 'Los intereses no pueden ser negativos.';
+    if (interest > 0) {
+      const category = v.categoryId ? ctx.categories.get(v.categoryId) : undefined;
+      if (!category || category.type !== 'expense' || category.archived) {
+        errors.categoryId = 'Elige la categoría de los intereses.';
+      }
+    }
+  }
 
-  if (v.kind === 'transfer') {
-    const to = v.toAccountId ? ctx.accounts.get(v.toAccountId) : undefined;
-    if (!usableAccount(to)) errors.toAccountId = 'Elige la cuenta de destino.';
-    else if (v.toAccountId === v.accountId)
-      errors.toAccountId = 'El origen y el destino deben ser cuentas distintas.';
-    else if (to && v.date < to.openingDate)
-      errors.date = 'La fecha es anterior a la creación de la cuenta de destino.';
+  let installments = 1;
+  if (v.kind === 'card_purchase') {
+    installments = v.installments ?? 1;
+    if (!Number.isInteger(installments) || installments < 1 || installments > MAX_INSTALLMENTS) {
+      errors.installments = `Elige entre 1 y ${MAX_INSTALLMENTS} cuotas.`;
+    }
   }
 
   if (Object.keys(errors).length) return { ok: false, errors };
 
-  const fallback =
-    v.kind === 'transfer'
-      ? 'Transferencia'
-      : v.kind === 'adjustment'
-        ? 'Ajuste de saldo'
-        : categoryName;
+  const fallback = categoryName || MOVEMENT_KIND_LABELS[v.kind];
   const value: MovementInput = {
     kind: v.kind,
     date: v.date,
@@ -142,11 +271,14 @@ export function validateMovement(
     description: v.description || fallback,
     accountId: v.accountId,
     ...(v.notes ? { notes: v.notes } : {}),
-    ...(v.kind === 'transfer' && v.toAccountId ? { toAccountId: v.toAccountId } : {}),
-    ...((v.kind === 'income' || v.kind === 'expense') && v.categoryId
-      ? { categoryId: v.categoryId }
+    ...(roles.to && v.toAccountId ? { toAccountId: v.toAccountId } : {}),
+    ...(catKind && v.categoryId ? { categoryId: v.categoryId } : {}),
+    ...(v.kind === 'debt_payment' && interest > 0 && v.categoryId
+      ? { categoryId: v.categoryId, interest }
       : {}),
+    ...(v.kind === 'debt_payment' && v.extraPayment ? { extraPayment: true } : {}),
     ...(v.kind === 'expense' && v.paymentMethod ? { paymentMethod: v.paymentMethod } : {}),
+    ...(v.kind === 'card_purchase' ? { installments } : {}),
   };
   return { ok: true, value };
 }
@@ -165,81 +297,90 @@ export function buildPostings(
     amount,
   });
   const x = input.amount;
+  const from = { accountId: input.accountId };
+  const to = { accountId: input.toAccountId! };
+  const cat = { categoryId: input.categoryId! };
   switch (input.kind) {
     case 'income':
-      return [
-        line(x, { accountId: input.accountId }),
-        line(negate(x), { categoryId: input.categoryId! }),
-      ];
+      return [line(x, from), line(negate(x), cat)];
     case 'expense':
-      return [
-        line(negate(x), { accountId: input.accountId }),
-        line(x, { categoryId: input.categoryId! }),
-      ];
+    case 'card_purchase':
+    case 'interest':
+    case 'fee':
+      return [line(negate(x), from), line(x, cat)];
     case 'transfer':
-      return [
-        line(negate(x), { accountId: input.accountId }),
-        line(x, { accountId: input.toAccountId! }),
-      ];
+    case 'card_advance':
+    case 'card_payment':
+    case 'loan_disbursement':
+      return [line(negate(x), from), line(x, to)];
+    case 'debt_payment': {
+      const interest = input.interest ?? 0;
+      const lines = [line(negate(x + interest), from), line(x, to)];
+      if (interest > 0) lines.push(line(interest, cat));
+      return lines;
+    }
     case 'adjustment':
-      return [
-        line(x, { accountId: input.accountId }),
-        line(negate(x), { categoryId: adjustmentCategoryId }),
-      ];
+      return [line(x, from), line(negate(x), { categoryId: adjustmentCategoryId })];
   }
 }
 
 /** Reconstruye el formulario de un movimiento guardado (para editar o duplicar). */
-export function movementFromLedger(tx: Transaction, postings: readonly Posting[]): MovementInput {
+export function movementFromLedger(
+  tx: Transaction,
+  postings: readonly Posting[],
+  plan?: InstallmentPlan,
+): MovementInput {
+  if (!isMovementKind(tx.kind)) throw new Error(`Tipo de movimiento desconocido: ${tx.kind}`);
+  const kind = tx.kind;
   const accountLines = postings.filter((p) => p.accountId);
   const categoryLine = postings.find((p) => p.categoryId);
   const base = {
+    kind,
     date: tx.date,
     description: tx.description,
     ...(tx.notes ? { notes: tx.notes } : {}),
   };
-  switch (tx.kind) {
-    case 'income': {
-      const acc = accountLines[0]!;
+
+  if (TWO_ACCOUNT_KINDS.has(kind)) {
+    const out = accountLines.find((p) => p.amount < 0)!;
+    const into = accountLines.find((p) => p.amount > 0)!;
+    return {
+      ...base,
+      amount: into.amount,
+      accountId: out.accountId!,
+      toAccountId: into.accountId!,
+      ...(kind === 'debt_payment' && categoryLine
+        ? { interest: categoryLine.amount, categoryId: categoryLine.categoryId! }
+        : {}),
+      ...(kind === 'debt_payment' && tx.extraPayment ? { extraPayment: true } : {}),
+    };
+  }
+  const main = accountLines[0]!;
+  switch (kind) {
+    case 'income':
       return {
         ...base,
-        kind: 'income',
-        amount: acc.amount,
-        accountId: acc.accountId!,
+        amount: main.amount,
+        accountId: main.accountId!,
         categoryId: categoryLine?.categoryId,
       };
-    }
-    case 'expense': {
-      const acc = accountLines[0]!;
+    case 'adjustment':
+      return { ...base, amount: main.amount, accountId: main.accountId! };
+    default:
       return {
         ...base,
-        kind: 'expense',
-        amount: -acc.amount,
-        accountId: acc.accountId!,
+        amount: -main.amount,
+        accountId: main.accountId!,
         categoryId: categoryLine?.categoryId,
         ...(tx.paymentMethod ? { paymentMethod: tx.paymentMethod as PaymentMethod } : {}),
+        ...(kind === 'card_purchase' ? { installments: plan?.installments ?? 1 } : {}),
       };
-    }
-    case 'transfer': {
-      const from = accountLines.find((p) => p.amount < 0)!;
-      const to = accountLines.find((p) => p.amount > 0)!;
-      return {
-        ...base,
-        kind: 'transfer',
-        amount: to.amount,
-        accountId: from.accountId!,
-        toAccountId: to.accountId!,
-      };
-    }
-    case 'adjustment': {
-      const acc = accountLines[0]!;
-      return { ...base, kind: 'adjustment', amount: acc.amount, accountId: acc.accountId! };
-    }
-    default:
-      throw new Error(`Este tipo de movimiento se gestiona en otra fase: ${tx.kind}`);
   }
 }
 
-export function isPhase2Kind(kind: Transaction['kind']): kind is MovementKind {
-  return kind === 'income' || kind === 'expense' || kind === 'transfer' || kind === 'adjustment';
+export function isMovementKind(kind: Transaction['kind']): kind is MovementKind {
+  return (MOVEMENT_KINDS as readonly string[]).includes(kind);
 }
+
+/** Compatibilidad: en la Fase 2 solo se editaban estos tipos; desde la Fase 3, todos. */
+export const isPhase2Kind = isMovementKind;

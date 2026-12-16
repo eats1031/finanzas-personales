@@ -104,7 +104,7 @@ export async function setCategoryArchived(id: Id, archived: boolean, db: Finanza
 /** Solo se eliminan categorías sin movimientos; las usadas se archivan para conservar el historial. */
 export async function deleteCategory(id: Id, db: FinanzasDB = defaultDb): Promise<void> {
   await writeAtomically(
-    ['categories', 'postings'],
+    ['categories', 'postings', 'budgets'],
     { action: 'delete', entity: 'category', entityId: id, summary: 'Categoría eliminada' },
     async () => {
       const current = await db.categories.get(id);
@@ -115,6 +115,12 @@ export async function deleteCategory(id: Id, db: FinanzasDB = defaultDb): Promis
       if (used > 0) {
         throw new ValidationError({
           form: 'Esta categoría tiene movimientos: no se puede eliminar. Puedes archivarla.',
+        });
+      }
+      const inBudget = (await db.budgets.toArray()).some((b) => b.categoryIds.includes(id));
+      if (inBudget) {
+        throw new ValidationError({
+          form: 'Esta categoría está en un presupuesto: quítala del presupuesto o archívala.',
         });
       }
       await db.categories.delete(id);

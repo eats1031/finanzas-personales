@@ -4,6 +4,7 @@
   import Sheet from '$ui/components/Sheet.svelte';
   import Field from '$ui/components/Field.svelte';
   import MoneyInput from '$ui/components/MoneyInput.svelte';
+  import Money from '$ui/components/Money.svelte';
   import ChipGroup from '$ui/components/ChipGroup.svelte';
   import SegmentedControl from '$ui/components/SegmentedControl.svelte';
   import Button from '$ui/components/Button.svelte';
@@ -11,7 +12,7 @@
   import { ui } from '$stores/ui.svelte';
   import { toasts } from '$stores/toasts.svelte';
   import { appStatus } from '$stores/app-status.svelte';
-  import { ledgerQuery } from '$stores/ledger';
+  import { ledgerQuery, accountRows, firstValue, type LedgerData } from '$stores/ledger';
   import {
     createMovement,
     lastUsedFor,
@@ -19,6 +20,8 @@
     updateMovement,
   } from '$data/repositories/movements';
   import {
+    CARD_CHARGE_KINDS,
+    MAX_INSTALLMENTS,
     MOVEMENT_KIND_LABELS,
     PAYMENT_METHODS,
     maxDate,
@@ -36,6 +39,9 @@
 
   let kind = $state<MovementKind>('expense');
   let amount = $state<Cents | null>(null);
+  let interest = $state<Cents | null>(null);
+  let extraPayment = $state(false);
+  let installments = $state(1);
   let date = $state(appStatus.today);
   let description = $state('');
   let notes = $state('');
@@ -53,14 +59,57 @@
   const editing = $derived(sheet?.mode === 'edit');
   const open = $derived(sheet !== null);
 
-  const accounts = $derived(
-    ($ledger?.accounts ?? []).filter((a) => a.status === 'active' && !isLiability(a.kind)),
+  const active = $derived(($ledger?.accounts ?? []).filter((a) => a.status === 'active'));
+  const money = $derived(active.filter((a) => !isLiability(a.kind)));
+  const cards = $derived(active.filter((a) => a.kind === 'credit_card'));
+  const loans = $derived(active.filter((a) => a.kind === 'loan'));
+  const balances = $derived(
+    $ledger
+      ? new Map(accountRows($ledger, appStatus.today).map((a) => [a.id, a.balance]))
+      : new Map<string, number>(),
+  );
+
+  const usesCard = $derived(CARD_CHARGE_KINDS.has(kind) || kind === 'card_advance');
+  /** Cuentas válidas para el origen y el destino de cada tipo. */
+  const fromOptions = $derived(
+    usesCard
+      ? cards
+      : kind === 'loan_disbursement'
+        ? loans
+        : kind === 'adjustment'
+          ? active
+          : money,
+  );
+  const toOptions = $derived(
+    kind === 'card_payment' ? cards : kind === 'debt_payment' ? loans : money,
+  );
+  const hasTo = $derived(
+    ['transfer', 'card_advance', 'card_payment', 'debt_payment', 'loan_disbursement'].includes(
+      kind,
+    ),
+  );
+  const categoryType = $derived<'income' | 'expense' | null>(
+    kind === 'income'
+      ? 'income'
+      : kind === 'expense' || CARD_CHARGE_KINDS.has(kind)
+        ? 'expense'
+        : null,
   );
   const categories = $derived(
-    kind === 'income' || kind === 'expense'
-      ? selectableCategories($ledger?.categories ?? [], kind)
-      : [],
+    categoryType ? selectableCategories($ledger?.categories ?? [], categoryType) : [],
   );
+  const expenseCategories = $derived(selectableCategories($ledger?.categories ?? [], 'expense'));
+
+  const missing = $derived.by((): 'money' | 'card' | 'loan' | null => {
+    if (!ready || !$ledger) return null;
+    if (usesCard && !cards.length) return 'card';
+    if (kind === 'card_payment' && !cards.length) return 'card';
+    if ((kind === 'debt_payment' || kind === 'loan_disbursement') && !loans.length) return 'loan';
+    if (kind !== 'adjustment' && !usesCard && kind !== 'loan_disbursement' && !money.length)
+      return 'money';
+    if ((kind === 'card_advance' || kind === 'loan_disbursement') && !money.length) return 'money';
+    return null;
+  });
 
   const title = $derived(
     !sheet
@@ -72,21 +121,32 @@
           : `Registrar ${MOVEMENT_KIND_LABELS[kind].toLowerCase()}`,
   );
 
-  // Prepara el formulario cada vez que se abre.
   $effect(() => {
     const current = sheet;
     if (!current) return;
     untrack(() => prepare(current));
   });
 
+  function systemCategory(key: string, data: LedgerData | undefined): string {
+    return (data?.categories ?? []).find((c) => c.systemKey === key && !c.archived)?.id ?? '';
+  }
+
+  function defaultCategory(k: MovementKind, data: LedgerData | undefined = $ledger): string {
+    if (k === 'interest' || k === 'debt_payment') return systemCategory('expense.interest', data);
+    if (k === 'fee') return systemCategory('expense.card_fee', data);
+    return '';
+  }
+
   function prepare(current: NonNullable<typeof sheet>) {
     ready = false;
     errors = {};
     void (async () => {
+      const data = $ledger ?? (await firstValue(ledger));
       let input: Partial<MovementInput>;
       if (current.mode === 'create') {
         input = { kind: current.kind, ...(await lastUsedFor(current.kind)) };
         if (current.accountId) input.accountId = current.accountId;
+        if (current.toAccountId) input.toAccountId = current.toAccountId;
       } else {
         const loaded = await loadMovementInput(current.id);
         if (!loaded) {
@@ -96,59 +156,74 @@
         }
         input = current.mode === 'duplicate' ? { ...loaded, date: appStatus.today } : loaded;
       }
+      const isNew = current.mode === 'create';
       kind = input.kind ?? 'expense';
-      amount = current.mode === 'create' ? null : (input.amount ?? null);
+      amount = isNew ? null : (input.amount ?? null);
+      interest = isNew ? null : (input.interest ?? null);
+      extraPayment = isNew ? false : !!input.extraPayment;
+      installments = input.installments ?? 1;
       date = input.date ?? appStatus.today;
-      description = current.mode === 'create' ? '' : (input.description ?? '');
+      description = isNew ? '' : (input.description ?? '');
       notes = input.notes ?? '';
       showNotes = !!input.notes;
       accountId = input.accountId ?? '';
       toAccountId = input.toAccountId ?? '';
-      categoryId = input.categoryId ?? '';
+      categoryId = input.categoryId || defaultCategory(kind, data);
       paymentMethod = input.paymentMethod ?? '';
       formKey++;
       ready = true;
     })();
   }
 
-  // Si la cuenta propuesta ya no existe o está archivada, se elige la primera activa.
+  // Si la cuenta propuesta no sirve para este tipo, se elige la primera válida.
   $effect(() => {
-    if (!ready || !accounts.length) return;
-    if (!accounts.some((a) => a.id === accountId)) accountId = accounts[0]!.id;
-    if (kind === 'transfer' && (!toAccountId || toAccountId === accountId)) {
-      toAccountId = accounts.find((a) => a.id !== accountId)?.id ?? '';
+    if (!ready) return;
+    if (fromOptions.length && !fromOptions.some((a) => a.id === accountId)) {
+      accountId = fromOptions[0]!.id;
+    }
+    if (
+      hasTo &&
+      toOptions.length &&
+      (!toOptions.some((a) => a.id === toAccountId) || toAccountId === accountId)
+    ) {
+      toAccountId = toOptions.find((a) => a.id !== accountId)?.id ?? '';
     }
   });
 
   function changeKind(next: string) {
     kind = next as MovementKind;
-    categoryId = '';
+    categoryId = defaultCategory(kind);
     errors = {};
   }
 
   async function save(event: SubmitEvent) {
     event.preventDefault();
     if (!sheet || saving) return;
-    saving = true;
     errors = {};
+    if (amount === null) {
+      errors = { amount: 'Escribe el valor.' };
+      return;
+    }
+    saving = true;
+    const interestValue = kind === 'debt_payment' ? (interest ?? 0) : 0;
     const input: MovementInput = {
       kind,
       date,
-      amount: amount ?? Number.NaN,
+      amount,
       description,
       accountId,
       ...(notes.trim() ? { notes } : {}),
-      ...(kind === 'transfer' ? { toAccountId } : {}),
-      ...(kind === 'income' || kind === 'expense' ? { categoryId } : {}),
+      ...(hasTo ? { toAccountId } : {}),
+      ...(categoryType ? { categoryId } : {}),
+      ...(kind === 'debt_payment' && interestValue > 0
+        ? { interest: interestValue, categoryId }
+        : {}),
+      ...(kind === 'debt_payment' && extraPayment ? { extraPayment: true } : {}),
       ...(kind === 'expense' && paymentMethod
         ? { paymentMethod: paymentMethod as PaymentMethod }
         : {}),
+      ...(kind === 'card_purchase' ? { installments: Number(installments) } : {}),
     };
-    if (amount === null) {
-      errors = { amount: 'Escribe el valor.' };
-      saving = false;
-      return;
-    }
     try {
       if (sheet.mode === 'edit') {
         await updateMovement(sheet.id, input);
@@ -169,38 +244,83 @@
     }
   }
 
-  const kindOptions = [
+  const basicKinds = [
     { value: 'expense', label: 'Gasto' },
     { value: 'income', label: 'Ingreso' },
     { value: 'transfer', label: 'Transferencia' },
   ];
+  const chargeKinds = [
+    { value: 'interest', label: 'Intereses' },
+    { value: 'fee', label: 'Cuota de manejo u otro' },
+  ];
   const methodOptions = Object.entries(PAYMENT_METHODS).map(([value, label]) => ({ value, label }));
+  const installmentOptions = Array.from({ length: MAX_INSTALLMENTS }, (_, i) => i + 1);
+
+  const fromLabel = $derived(
+    usesCard
+      ? 'Tarjeta'
+      : kind === 'loan_disbursement'
+        ? 'Préstamo'
+        : kind === 'income'
+          ? 'Cuenta de destino'
+          : hasTo
+            ? 'Desde'
+            : 'Cuenta',
+  );
+  const toLabel = $derived(
+    kind === 'card_payment' ? 'Tarjeta que pagas' : kind === 'debt_payment' ? 'Deuda' : 'Hacia',
+  );
+  const amountLabel = $derived(
+    kind === 'debt_payment'
+      ? 'Capital (lo que baja la deuda)'
+      : kind === 'adjustment'
+        ? 'Ajuste'
+        : 'Valor',
+  );
+  const debtOf = (id: string) => -(balances.get(id) ?? 0);
+  const MISSING = {
+    money: [
+      'Primero crea una cuenta',
+      'Los movimientos salen o entran de una cuenta: ahorros, efectivo, Nequi…',
+    ],
+    card: ['Primero registra una tarjeta', 'Agrégala en Cuentas → Tarjetas.'],
+    loan: ['Primero registra una deuda', 'Agrégala en Cuentas → Deudas.'],
+  } as const;
 </script>
 
 <Sheet {open} {title} onclose={() => (ui.movement = null)} testid="movement-form">
-  {#if !ready}
+  {#if !ready || !$ledger}
     <p class="loading">Cargando…</p>
-  {:else if !accounts.length}
-    <EmptyState
-      icon={Wallet}
-      title="Primero crea una cuenta"
-      text="Los movimientos salen o entran de una cuenta: ahorros, efectivo, Nequi…"
-    >
-      <Button onclick={() => ui.newAccount()}>Crear cuenta</Button>
+  {:else if missing}
+    <EmptyState icon={Wallet} title={MISSING[missing][0]} text={MISSING[missing][1]}>
+      {#if missing === 'money'}
+        <Button onclick={() => ui.newAccount()}>Crear cuenta</Button>
+      {:else if missing === 'card'}
+        <Button onclick={() => ui.newCard()}>Agregar tarjeta</Button>
+      {:else}
+        <Button onclick={() => ui.newDebt()}>Agregar deuda</Button>
+      {/if}
     </EmptyState>
   {:else}
     {#key formKey}
       <form class="form" onsubmit={save} novalidate>
-        {#if kind !== 'adjustment'}
+        {#if ['expense', 'income', 'transfer'].includes(kind)}
           <SegmentedControl
-            options={kindOptions}
+            options={basicKinds}
             value={kind}
             label="Tipo de movimiento"
             onchange={changeKind}
           />
+        {:else if kind === 'interest' || kind === 'fee'}
+          <SegmentedControl
+            options={chargeKinds}
+            value={kind}
+            label="Tipo de cargo"
+            onchange={changeKind}
+          />
         {/if}
 
-        <Field label="Valor" for="mv-amount" error={errors.amount}>
+        <Field label={amountLabel} for="mv-amount" error={errors.amount}>
           <MoneyInput
             id="mv-amount"
             value={amount}
@@ -214,7 +334,13 @@
           />
         </Field>
 
-        {#if kind === 'income' || kind === 'expense'}
+        {#if kind === 'transfer' && money.length < 2}
+          <p class="form-error" role="alert">
+            Necesitas al menos dos cuentas activas para transferir.
+          </p>
+        {/if}
+
+        {#if categoryType}
           <Field label="Categoría" for="mv-category" error={errors.categoryId}>
             <ChipGroup
               id="mv-category"
@@ -227,48 +353,87 @@
           </Field>
         {/if}
 
-        {#if kind === 'transfer' && accounts.length < 2}
-          <p class="form-error" role="alert">
-            Necesitas al menos dos cuentas activas para transferir.
-          </p>
-        {/if}
+        <Field label={fromLabel} for="mv-account" error={errors.accountId}>
+          <select
+            id="mv-account"
+            class="input"
+            bind:value={accountId}
+            aria-invalid={!!errors.accountId}
+          >
+            {#each fromOptions as a (a.id)}<option value={a.id}>{a.name}</option>{/each}
+          </select>
+        </Field>
 
-        {#if kind === 'transfer'}
-          <Field label="Desde" for="mv-account" error={errors.accountId}>
-            <select
-              id="mv-account"
-              class="input"
-              bind:value={accountId}
-              aria-invalid={!!errors.accountId}
-            >
-              {#each accounts as a (a.id)}<option value={a.id}>{a.name}</option>{/each}
-            </select>
-          </Field>
-          <Field label="Hacia" for="mv-to" error={errors.toAccountId}>
+        {#if hasTo}
+          <Field
+            label={toLabel}
+            for="mv-to"
+            error={errors.toAccountId}
+            hint={kind === 'card_advance'
+              ? 'El avance sube la deuda de la tarjeta; no cuenta como ingreso.'
+              : undefined}
+          >
             <select
               id="mv-to"
               class="input"
               bind:value={toAccountId}
               aria-invalid={!!errors.toAccountId}
             >
-              {#each accounts as a (a.id)}<option value={a.id}>{a.name}</option>{/each}
+              {#each toOptions as a (a.id)}<option value={a.id}>{a.name}</option>{/each}
             </select>
           </Field>
-        {:else}
+          {#if (kind === 'card_payment' || kind === 'debt_payment') && toAccountId}
+            <p class="hint" data-testid="current-debt">
+              Deuda actual: <Money value={debtOf(toAccountId)} size="small" />. El pago no cuenta
+              como gasto{kind === 'debt_payment' ? '; solo los intereses' : ''}.
+            </p>
+          {/if}
+        {/if}
+
+        {#if kind === 'card_purchase'}
           <Field
-            label={kind === 'income' ? 'Cuenta de destino' : 'Cuenta'}
-            for="mv-account"
-            error={errors.accountId}
+            label="Cuotas"
+            for="mv-installments"
+            error={errors.installments}
+            hint="La deuda completa se registra hoy; las cuotas solo reparten el pago."
           >
-            <select
-              id="mv-account"
-              class="input"
-              bind:value={accountId}
-              aria-invalid={!!errors.accountId}
-            >
-              {#each accounts as a (a.id)}<option value={a.id}>{a.name}</option>{/each}
+            <select id="mv-installments" class="input" bind:value={installments}>
+              {#each installmentOptions as n (n)}
+                <option value={n}>{n === 1 ? '1 cuota (sin diferir)' : `${n} cuotas`}</option>
+              {/each}
             </select>
           </Field>
+        {/if}
+
+        {#if kind === 'debt_payment'}
+          <Field
+            label="Intereses incluidos en el pago"
+            for="mv-interest"
+            error={errors.interest}
+            optional
+          >
+            <MoneyInput
+              id="mv-interest"
+              value={interest}
+              onchange={(v) => (interest = v)}
+              testid="interest-input"
+            />
+          </Field>
+          {#if (interest ?? 0) > 0}
+            <Field
+              label="Categoría de los intereses"
+              for="mv-interest-cat"
+              error={errors.categoryId}
+            >
+              <select id="mv-interest-cat" class="input" bind:value={categoryId}>
+                {#each expenseCategories as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
+              </select>
+            </Field>
+          {/if}
+          <label class="check">
+            <input type="checkbox" bind:checked={extraPayment} />
+            Es un abono extraordinario (fuera de la cuota)
+          </label>
         {/if}
 
         {#if kind === 'expense'}
@@ -312,11 +477,8 @@
             bind:value={description}
             maxlength="80"
             autocomplete="off"
-            placeholder={kind === 'transfer'
-              ? 'Transferencia'
-              : kind === 'adjustment'
-                ? 'Ajuste de saldo'
-                : (categories.find((c) => c.id === categoryId)?.name ?? 'Por ejemplo: Mercado')}
+            placeholder={categories.find((c) => c.id === categoryId)?.name ??
+              MOVEMENT_KIND_LABELS[kind]}
           />
         </Field>
 
@@ -336,7 +498,7 @@
           <Button
             type="submit"
             full
-            disabled={saving || (kind === 'transfer' && accounts.length < 2)}
+            disabled={saving || (kind === 'transfer' && money.length < 2)}
             data-testid="save-movement"
           >
             {saving ? 'Guardando…' : editing ? 'Guardar cambios' : 'Guardar'}
@@ -362,5 +524,26 @@
     color: var(--info);
     font-size: var(--fs-secondary);
     font-weight: var(--fw-medium);
+  }
+  .hint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px;
+    margin-top: calc(-1 * var(--space-2));
+    font-size: var(--fs-caption);
+    color: var(--text-2);
+  }
+  .check {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--touch);
+    font-size: var(--fs-secondary);
+  }
+  .check input {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--positive);
   }
 </style>

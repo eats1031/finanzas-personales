@@ -1,39 +1,60 @@
 <script lang="ts">
-  import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Scale } from '@lucide/svelte';
+  import {
+    ArrowDownLeft,
+    ArrowLeftRight,
+    ArrowUpRight,
+    Banknote,
+    CreditCard,
+    HandCoins,
+    Landmark,
+    Scale,
+  } from '@lucide/svelte';
   import Money from '$ui/components/Money.svelte';
   import type { MovementItem } from '$domain/movements/view';
   import { formatDateCO } from '$domain/dates/dates';
+  import { TWO_ACCOUNT_KINDS, isMovementKind } from '$domain/operations/movements';
 
   interface Props {
     item: MovementItem;
     onselect: (id: string) => void;
-    /** Muestra el movimiento desde una cuenta: una transferencia es entrada o salida. */
+    /** Muestra el movimiento desde una cuenta: entre dos cuentas, es entrada o salida. */
     perspectiveAccountId?: string;
   }
   let { item, onselect, perspectiveAccountId }: Props = $props();
 
-  const Icon = $derived(
-    item.kind === 'income'
-      ? ArrowUpRight
-      : item.kind === 'expense'
-        ? ArrowDownLeft
-        : item.kind === 'transfer'
-          ? ArrowLeftRight
-          : Scale,
+  const ICONS = {
+    income: ArrowUpRight,
+    expense: ArrowDownLeft,
+    transfer: ArrowLeftRight,
+    adjustment: Scale,
+    card_purchase: CreditCard,
+    interest: CreditCard,
+    fee: CreditCard,
+    card_advance: Banknote,
+    card_payment: Landmark,
+    debt_payment: HandCoins,
+    loan_disbursement: Banknote,
+  } as const;
+
+  const twoAccounts = $derived(isMovementKind(item.kind) && TWO_ACCOUNT_KINDS.has(item.kind));
+  const Icon = $derived(ICONS[item.kind as keyof typeof ICONS] ?? Scale);
+  const tone = $derived(
+    item.kind === 'income' ? 'pos' : item.expenseEffect > 0 && !twoAccounts ? 'neg' : 'info',
   );
-  const tone = $derived(item.kind === 'income' ? 'pos' : item.kind === 'expense' ? 'neg' : 'info');
   const subtitle = $derived(
-    item.kind === 'transfer'
+    twoAccounts
       ? `${item.accountName} → ${item.toAccountName ?? ''}`
       : item.kind === 'adjustment'
         ? `Ajuste · ${item.accountName}`
         : `${item.categoryName ?? 'Sin categoría'} · ${item.accountName}`,
   );
   const shown = $derived.by(() => {
-    if (item.kind !== 'transfer' || !perspectiveAccountId) return item.amount;
-    return item.accountId === perspectiveAccountId ? -item.magnitude : item.magnitude;
+    if (!twoAccounts || !perspectiveAccountId) return item.amount;
+    return item.accountId === perspectiveAccountId
+      ? -item.magnitude
+      : (item.toAmount ?? item.magnitude);
   });
-  const asFlow = $derived(item.kind !== 'transfer' || !!perspectiveAccountId);
+  const asFlow = $derived(!twoAccounts || !!perspectiveAccountId);
 </script>
 
 <button type="button" class="row" onclick={() => onselect(item.id)} data-testid="movement-row">
