@@ -15,8 +15,8 @@ Estados: **Aprobada** (por el dueño) · **Pendiente de aprobación** · **En de
 | 4    | Ahorro y planificación          | Aprobada (16/12/2026)   | Lo programado no altera saldos            |
 | 5    | Estadísticas y reportes         | Aprobada (16/12/2026)   | Las cifras cuadran con los movimientos    |
 | 6    | Copias de seguridad y migración | Aprobada (16/12/2026)   | Exportar, borrar y restaurar sin pérdidas |
-| 7    | Pruebas integrales              | Pendiente de aprobación | Sin errores críticos abiertos             |
-| 8    | Despliegue oficial              | Pendiente               | URL pública y documentación final         |
+| 7    | Pruebas integrales              | Aprobada (16/12/2026)   | Sin errores críticos abiertos             |
+| 8    | Despliegue oficial              | Pendiente de aprobación | URL pública y documentación final         |
 
 ## Decisiones aprobadas en la Fase 0
 
@@ -115,3 +115,14 @@ es **opcional** en cada exportación.
 - [x] Uso completo con teclado y foco visible
 - [x] Política de seguridad de contenido (CSP) y privacidad de URL y localStorage
 - [x] Revisión de errores: ninguno abierto (criterio de cierre)
+
+## Fase 8 · contenido
+
+- [x] Versión 1.0.0 con el canal oficial: sin franja de vista previa
+- [x] Publicación solo desde `main` (las ramas ya no sobrescriben la app oficial)
+- [x] Aviso único "Bienvenido a la versión oficial" para borrar o conservar los datos de prueba
+- [x] Guía de uso para el dueño y documentación final (README, DEPLOYMENT con el proceso de
+      cambios, versiones y reversión)
+- [ ] URL pública con la versión oficial: se cumple al fusionar el Pull Request de esta fase
+- [ ] Etiqueta y versión `v1.0.0` en GitHub, después de fusionar (la crea el dueño en Releases o
+      el asistente si se lo pide)

@@ -56,8 +56,9 @@ export default defineConfig(({ mode }) => ({
   base: BASE,
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
-    // Mientras no se publique la versión oficial (Fase 8) la app se marca como vista previa.
-    __APP_CHANNEL__: JSON.stringify(process.env.APP_CHANNEL ?? 'preview'),
+    // Desde la Fase 8 la app es oficial. `APP_CHANNEL=preview` marca una compilación de prueba
+    // (franja "Vista previa") para revisarla sin confundirla con la oficial.
+    __APP_CHANNEL__: JSON.stringify(process.env.APP_CHANNEL === 'preview' ? 'preview' : 'official'),
   },
   resolve: {
     alias: {

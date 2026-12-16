@@ -9,6 +9,8 @@ export interface Preferences {
   theme: ThemePreference;
   hideAmounts: boolean;
   installHintDismissed: boolean;
+  /** Fase 8: ya se mostró (o no hacía falta) el aviso sobre los datos de la vista previa. */
+  officialWelcomeDone: boolean;
 }
 
 export const PREFS_KEY = 'fp:prefs:v1';
@@ -17,6 +19,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   theme: 'auto',
   hideAmounts: false,
   installHintDismissed: false,
+  officialWelcomeDone: false,
 };
 
 /** Lee y valida las preferencias guardadas; cualquier valor inválido vuelve al predeterminado. */
@@ -35,6 +38,10 @@ export function parsePreferences(raw: string | null): Preferences {
         typeof data.installHintDismissed === 'boolean'
           ? data.installHintDismissed
           : DEFAULT_PREFERENCES.installHintDismissed,
+      officialWelcomeDone:
+        typeof data.officialWelcomeDone === 'boolean'
+          ? data.officialWelcomeDone
+          : DEFAULT_PREFERENCES.officialWelcomeDone,
     };
   } catch {
     return { ...DEFAULT_PREFERENCES };
@@ -82,6 +89,14 @@ class PreferencesStore {
   get installHintDismissed(): boolean {
     return this.#state.installHintDismissed;
   }
+  get officialWelcomeDone(): boolean {
+    return this.#state.officialWelcomeDone;
+  }
+  markOfficialWelcomeDone(): void {
+    if (this.#state.officialWelcomeDone) return;
+    this.#state.officialWelcomeDone = true;
+    save(this.#state);
+  }
   get resolvedTheme(): 'light' | 'dark' {
     return this.#state.theme === 'auto' ? (this.#systemDark ? 'dark' : 'light') : this.#state.theme;
   }
@@ -103,6 +118,8 @@ class PreferencesStore {
     this.#state.theme = next.theme;
     this.#state.hideAmounts = next.hideAmounts;
     this.#state.installHintDismissed = next.installHintDismissed;
+    // El aviso de la versión oficial es de este teléfono: una copia restaurada no lo reactiva.
+    this.#state.officialWelcomeDone = this.#state.officialWelcomeDone || next.officialWelcomeDone;
     save(this.#state);
     this.#applyTheme();
   }

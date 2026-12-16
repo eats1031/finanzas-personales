@@ -4,11 +4,10 @@ Aplicación web progresiva (PWA) de finanzas personales, pensada primero para iP
 usable desde el computador. Funciona sin conexión y **sin servidor**: todos los datos se guardan
 solo en el dispositivo, en IndexedDB.
 
-> **Estado:** vista previa · Fase 7. Todos los módulos están completos y probados de punta a
-> punta (los 20 casos obligatorios, rendimiento con más de 12 000 movimientos, accesibilidad y
-> seguridad). Falta la versión oficial (Fase 8). No registres datos reales hasta entonces. Ver [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Versión oficial 1.0.0.** Ábrela en `https://eats1031.github.io/finanzas-personales/` y
+> agrégala a la pantalla de inicio. Cómo usarla: **[Guía de uso](docs/GUIA_DE_USO.md)**.
 
-## Qué hace (cuando esté completa)
+## Qué hace
 
 Ingresos, gastos, cuentas y billeteras (Nequi, Daviplata…), transferencias, tarjetas de crédito,
 deudas y préstamos, presupuestos, metas de ahorro, suscripciones, calendario financiero,
@@ -37,6 +36,9 @@ Configurada para Colombia: pesos (COP), `DD/MM/AAAA`, zona America/Bogota.
 1. Abre la URL en **Safari**.
 2. Toca **Compartir → Agregar a pantalla de inicio**.
 3. Usa siempre la app instalada: guarda sus datos aparte de Safari.
+4. Exporta una copia de seguridad al menos una vez por semana (Ajustes › Copias de seguridad).
+
+La guía completa está en [docs/GUIA_DE_USO.md](docs/GUIA_DE_USO.md).
 
 ## Desarrollo
 
@@ -48,18 +50,19 @@ npm run dev          # servidor de desarrollo
 npm run verify       # todo: control de datos, lint, tipos, pruebas, build y E2E
 ```
 
-| Comando              | Qué hace                                              |
-| -------------------- | ----------------------------------------------------- |
-| `npm run build`      | Compila a `dist/` con la ruta `/finanzas-personales/` |
-| `npm run preview`    | Sirve la compilación localmente                       |
-| `npm run lint`       | ESLint y Prettier                                     |
-| `npm run check`      | Verificación de tipos (svelte-check)                  |
-| `npm run test`       | Pruebas unitarias y de integración (Vitest)           |
-| `npm run test:e2e`   | Pruebas E2E (Playwright, Chromium y WebKit)           |
-| `npm run guard:data` | Falla si hay respaldos o secretos en el repositorio   |
+| Comando              | Qué hace                                                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`      | Compila a `dist/` con la ruta `/finanzas-personales/` (canal oficial; `APP_CHANNEL=preview` para una compilación de prueba) |
+| `npm run preview`    | Sirve la compilación localmente                                                                                             |
+| `npm run lint`       | ESLint y Prettier                                                                                                           |
+| `npm run check`      | Verificación de tipos (svelte-check)                                                                                        |
+| `npm run test`       | Pruebas unitarias y de integración (Vitest)                                                                                 |
+| `npm run test:e2e`   | Pruebas E2E (Playwright, Chromium y WebKit)                                                                                 |
+| `npm run guard:data` | Falla si hay respaldos o secretos en el repositorio                                                                         |
 
 ## Documentación
 
+- [GUÍA DE USO](docs/GUIA_DE_USO.md) · para usar la app
 - [ROADMAP](docs/ROADMAP.md) · fases y progreso
 - [ARCHITECTURE](docs/ARCHITECTURE.md) · arquitectura técnica
 - [DATABASE](docs/DATABASE.md) · estructura de datos

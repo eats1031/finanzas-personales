@@ -1,13 +1,12 @@
 name: Desplegar en GitHub Pages
 
-# Vista previa: cada rama de fase (`fase-*`) se publica para revisarla en el iPhone.
-# GitHub Pages sirve un solo sitio: queda publicada la última rama desplegada.
-# Requiere que el entorno "github-pages" permita las ramas `main` y `fase-*`
-# (Settings → Environments → github-pages → Deployment branches). Ver docs/DEPLOYMENT.md.
+# Versión oficial (desde la Fase 8): solo `main` se publica. Las ramas ya no se publican, porque
+# GitHub Pages sirve un solo sitio y una rama sobrescribiría la app oficial (y la misma
+# dirección comparte los datos del teléfono). Ver docs/DEPLOYMENT.md.
 
 on:
   push:
-    branches: [main, 'fase-*']
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -22,6 +21,8 @@ concurrency:
 jobs:
   build:
     name: Compilar
+    # Aunque alguien lo lance a mano desde otra rama, solo `main` llega a la app oficial.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -35,10 +36,10 @@ jobs:
       - run: npm run guard:data
       - run: npm run test
 
-      - name: Compilar (canal de vista previa hasta la Fase 8)
+      - name: Compilar (canal oficial)
         run: npm run build
         env:
-          APP_CHANNEL: preview
+          APP_CHANNEL: official
 
       - uses: actions/configure-pages@v6
 

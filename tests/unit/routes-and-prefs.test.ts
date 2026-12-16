@@ -68,3 +68,12 @@ describe('formato de tamaño', () => {
     expect(formatBytes(3 * 1024 * 1024)).toBe('3,0 MB');
   });
 });
+
+describe('preferencia del aviso de la versión oficial (Fase 8)', async () => {
+  const { parsePreferences } = await import('$stores/preferences.svelte');
+  it('por defecto no se ha mostrado y se lee si estaba guardada', () => {
+    expect(parsePreferences(null).officialWelcomeDone).toBe(false);
+    expect(parsePreferences('{"officialWelcomeDone":true}').officialWelcomeDone).toBe(true);
+    expect(parsePreferences('{"officialWelcomeDone":"sí"}').officialWelcomeDone).toBe(false);
+  });
+});

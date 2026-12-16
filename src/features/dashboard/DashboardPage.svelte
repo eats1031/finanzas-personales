@@ -57,6 +57,23 @@
       : [],
   );
   const pending = $derived($ledger ? pendingConfirmations($ledger, appStatus.today) : []);
+
+  /**
+   * Fase 8: quien usó la vista previa tiene datos de prueba en este teléfono (es la misma
+   * dirección). La primera vez que abre la versión oficial se le ofrece empezar de cero.
+   * Un teléfono sin datos no necesita el aviso.
+   */
+  const hasData = $derived(
+    !!$ledger && ($ledger.accounts.length > 0 || $ledger.transactions.length > 0),
+  );
+  $effect(() => {
+    if ($ledger && !hasData && !preferences.officialWelcomeDone) {
+      preferences.markOfficialWelcomeDone();
+    }
+  });
+  const showOfficialWelcome = $derived(
+    __APP_CHANNEL__ === 'official' && hasData && !preferences.officialWelcomeDone,
+  );
   const evolution = $derived(
     $ledger ? monthlySeries($ledger, appStatus.today, 6, appStatus.today) : [],
   );
@@ -123,6 +140,30 @@
       <a href={href('/planificar')}>Ver presupuesto</a>
     </Banner>
   {/each}
+  {#if showOfficialWelcome}
+    <Banner tone="info" title="Bienvenido a la versión oficial" testid="official-welcome">
+      Los datos que ves se registraron antes, en la vista previa. Si eran de prueba, bórralos para
+      empezar con tus datos reales (puedes exportar una copia antes).
+      <div class="welcome-actions">
+        <Button
+          size="sm"
+          variant="destructive"
+          onclick={() => (ui.resetData = true)}
+          data-testid="official-start-fresh"
+        >
+          Empezar de cero
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          onclick={() => preferences.markOfficialWelcomeDone()}
+          data-testid="official-keep"
+        >
+          Conservar mis datos
+        </Button>
+      </div>
+    </Banner>
+  {/if}
   {#if pendingCount}
     <Banner
       tone="info"
@@ -414,6 +455,12 @@
     margin-top: var(--space-2);
     font-size: var(--fs-caption);
     color: var(--text-2);
+  }
+  .welcome-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
   }
   .from-phone {
     width: 100%;

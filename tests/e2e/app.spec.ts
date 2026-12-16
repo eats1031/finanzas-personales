@@ -16,7 +16,8 @@ test.describe('arranque', () => {
     await expect(page.getByRole('heading', { name: 'Inicio', level: 1 })).toBeVisible();
     await expect(page.getByTestId('total-balance')).toHaveText(/\$\s0/);
     await expect(page.getByTestId('available')).toHaveText(/\$\s0/);
-    await expect(page.getByTestId('preview-banner')).toBeVisible();
+    // Versión oficial (Fase 8): sin franja de vista previa.
+    await expect(page.getByTestId('preview-banner')).toHaveCount(0);
     await expect(page.getByText(/^[A-Z][a-z]+ de \d{4}$/)).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);

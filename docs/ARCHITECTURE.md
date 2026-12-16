@@ -137,3 +137,10 @@ anteriores), `restore.ts` (reemplazo atómico, deshacer y borrar todo) y `downlo
   scripts propios y el del tema por su huella SHA-256, sin conexiones a otros dominios, sin
   `object`, `base-uri 'self'`, `form-action 'none'`. Los estilos en línea se permiten porque
   Svelte los usa. La genera un plugin de Vite al compilar (`vite.config.ts`).
+
+## Canales (Fase 8)
+
+`__APP_CHANNEL__` vale `official` por defecto; `APP_CHANNEL=preview` al compilar marca una
+versión de prueba con la franja "Vista previa". `deploy.yml` publica solo `main` con el canal
+oficial. El aviso de bienvenida de la versión oficial usa la preferencia local
+`officialWelcomeDone` (no es un dato financiero ni se restaura desde una copia).

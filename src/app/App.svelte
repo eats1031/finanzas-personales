@@ -36,7 +36,6 @@
   import Banner from '$ui/components/Banner.svelte';
   import Button from '$ui/components/Button.svelte';
   import { appStatus } from '$stores/app-status.svelte';
-  import { PREVIEW_PHASE } from './release';
 
   const route = $derived(router.route);
   const preview = __APP_CHANNEL__ === 'preview';
@@ -85,7 +84,7 @@
         <div class="notices">
           {#if preview}
             <p class="notice preview" data-testid="preview-banner">
-              Vista previa · Fase {PREVIEW_PHASE} · No registres datos reales todavía
+              Vista previa · No registres datos reales en esta compilación
             </p>
           {/if}
           {#if !appStatus.online}
