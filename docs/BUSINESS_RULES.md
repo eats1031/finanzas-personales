@@ -203,7 +203,9 @@ movimientos programados no entran en los totales.
   distintas. La dona muestra las 7 categorías más grandes y el resto en "Otras".
 - Gasto diario promedio = gastos ÷ días transcurridos del período; estimado al cierre = promedio
   × días del período. Ambos se redondean a pesos y se presentan como estimación.
-- Patrimonio neto = dinero en cuentas (activas o archivadas) − deudas de tarjetas y préstamos, al
+- Patrimonio neto en el inicio (1.1.0) = saldo total de las cuentas de dinero activas − deuda de
+  tarjetas − deuda de préstamos, hoy. Puede ser negativo.
+- Patrimonio neto en reportes = dinero en cuentas (activas o archivadas) − deudas de tarjetas y préstamos, al
   último día de cada mes (u hoy en el mes en curso). Los meses antes de la primera cuenta no se
   muestran.
 - Deudas en el período: deuda al día anterior al inicio y al final (u hoy); pagos a tarjetas;

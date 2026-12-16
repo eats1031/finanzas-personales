@@ -162,6 +162,24 @@ describe('resumen financiero', () => {
     expect(s.monthExpense).toBe(pesos(50_000));
   });
 
+  it('patrimonio neto: saldo total menos tarjetas y préstamos; puede ser negativo', () => {
+    const s = computeSummary(snapshot(base(), []), TODAY);
+    expect(s.netWorth).toBe(pesos(1_550_000 - 2_000_000));
+    const conCompra = computeSummary(
+      snapshot(base(), [
+        tx('card_purchase', '2026-12-11', [
+          ['visa', null, pesos(-200_000)],
+          [null, 'comida', pesos(200_000)],
+        ]),
+      ]),
+      TODAY,
+    );
+    expect(conCompra.netWorth).toBe(
+      conCompra.totalBalance - conCompra.cardDebt - conCompra.loanDebt,
+    );
+    expect(conCompra.netWorth).toBe(pesos(1_550_000 - 2_000_000 - 200_000));
+  });
+
   it('lo programado y lo futuro no afectan saldos ni totales', () => {
     const s = computeSummary(
       snapshot(base(), [

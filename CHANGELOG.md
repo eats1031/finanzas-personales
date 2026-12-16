@@ -3,6 +3,18 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 Versiones `0.x` = vista previa por fases; `1.0.0` = publicación oficial (Fase 8).
 
+## [1.1.0] · Ajustes del inicio
+
+### Añadido
+
+- **Patrimonio neto** en el inicio: lo que tienes en tus cuentas menos lo que debes en tarjetas y
+  préstamos.
+
+### Corregido
+
+- B-23: con nombres largos, "Próximos pagos" y las tarjetas de abajo se salían de la pantalla del
+  iPhone. Los nombres de los próximos pagos ahora usan hasta dos líneas en lugar de cortarse.
+
 ## [1.0.0] · Fase 8 · Versión oficial
 
 Primera versión oficial. Incluye todo lo de las fases 1 a 7: cuentas y billeteras, ingresos,

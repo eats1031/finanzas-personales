@@ -190,6 +190,15 @@
       <span class="label">Disponible</span>
       <span data-testid="available"><Money value={summary?.available ?? 0} size="small" /></span>
     </div>
+    {#if summary && summary.moneyAccountCount + summary.cardCount + summary.loanCount > 0}
+      <div class="row">
+        <span class="label">
+          Patrimonio neto
+          <span class="sub">Lo que tienes menos tarjetas y préstamos</span>
+        </span>
+        <span data-testid="net-worth"><Money value={summary.netWorth} size="small" /></span>
+      </div>
+    {/if}
     {#if canSpend && summary && summary.moneyAccountCount > 0}
       <div class="row">
         <span class="label">Puedes gastar sin comprometerte</span>
@@ -430,9 +439,14 @@
     display: flex;
     justify-content: space-between;
     align-items: baseline;
+    gap: var(--space-3);
     margin-top: var(--space-4);
     padding-top: var(--space-3);
     border-top: 1px solid color-mix(in srgb, var(--positive) 18%, transparent);
+  }
+  .sub {
+    display: block;
+    font-weight: var(--fw-regular);
   }
   .hint {
     display: flex;
@@ -598,8 +612,11 @@
     background: var(--sky-soft);
     color: var(--info);
   }
+  /* Una columna que no crece con su contenido: sin minmax(0, 1fr), un nombre largo en
+     Próximos pagos ensanchaba la columna y la tarjeta se salía de la pantalla. */
   .grid {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
   }
   @media (min-width: 720px) {
