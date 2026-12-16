@@ -12,14 +12,14 @@ Los datos de prueba son siempre sintéticos. Nunca se usan datos financieros rea
 
 ## Fase 8 · resultados (16/12/2026)
 
-| Suite                            | Pruebas | Resultado    | Dónde                                 |
-| -------------------------------- | ------- | ------------ | ------------------------------------- |
-| Unitarias                        | 212     | Pasan        | Entorno del asistente, Node 22        |
-| Integración (IndexedDB simulada) | 67      | Pasan        | Entorno del asistente, fake-indexeddb |
-| E2E móvil (perfil iPhone 17 Pro) | 80      | Pasan        | Entorno del asistente, Chrome 158     |
-| E2E escritorio                   | 2       | Pasan        | Entorno del asistente, Chrome 158     |
-| E2E en Chromium y WebKit         | 162     | CI_PENDIENTE | GitHub Actions                        |
-| Prueba física en iPhone          | —       | Pendiente    | La hace el dueño tras fusionar        |
+| Suite                            | Pruebas | Resultado            | Dónde                                  |
+| -------------------------------- | ------- | -------------------- | -------------------------------------- |
+| Unitarias                        | 212     | Pasan                | Entorno del asistente, Node 22         |
+| Integración (IndexedDB simulada) | 67      | Pasan                | Entorno del asistente, fake-indexeddb  |
+| E2E móvil (perfil iPhone 17 Pro) | 80      | Pasan                | Entorno del asistente, Chrome 158      |
+| E2E escritorio                   | 2       | Pasan                | Entorno del asistente, Chrome 158      |
+| E2E en Chromium y WebKit         | 162     | 161 pasan, 1 omitida | GitHub Actions (ejecución 49848071549) |
+| Prueba física en iPhone          | —       | Pendiente            | La hace el dueño tras fusionar         |
 
 Desde esta fase, todas las pruebas E2E corren contra la compilación **oficial** (la que se
 publica). Nuevas: sin franja de vista previa y canal "Oficial" con versión 1.x; un teléfono
