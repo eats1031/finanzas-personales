@@ -21,7 +21,7 @@
 - El historial de Actions conserva 4 despliegues y 1 CI en rojo del 14/12/2026, previos a la
   configuración: los despliegues fallaron porque GitHub Pages aún no estaba activado
   ("Get Pages site failed"), y la CI por el error B-4. Todas las ejecuciones posteriores pasan.
-- En WebKit, la prueba "funciona sin conexión" se omite a propósito (1 omitida de 56): el modo sin
+- En WebKit, la prueba "funciona sin conexión" se omite a propósito (1 omitida de 88 en la Fase 3): el modo sin
   conexión de Playwright no pasa por el Service Worker en ese motor. En Chromium sí se prueba.
 
 - `npm audit` reporta 4 vulnerabilidades moderadas en `minimatch`, usada por `workbox-build`

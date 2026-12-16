@@ -12,14 +12,14 @@ Los datos de prueba son siempre sintéticos. Nunca se usan datos financieros rea
 
 ## Fase 3 · resultados (15/12/2026)
 
-| Suite                            | Pruebas | Resultado    | Dónde                                 |
-| -------------------------------- | ------- | ------------ | ------------------------------------- |
-| Unitarias                        | 175     | Pasan        | Entorno del asistente, Node 22        |
-| Integración (IndexedDB simulada) | 34      | Pasan        | Entorno del asistente, fake-indexeddb |
-| E2E móvil (perfil iPhone 17 Pro) | 43      | Pasan        | Entorno del asistente, Chrome 158     |
-| E2E escritorio                   | 2       | Pasan        | Entorno del asistente, Chrome 158     |
-| E2E en Chromium y WebKit         | 90      | CI_PENDIENTE | GitHub Actions                        |
-| Prueba física en iPhone          | —       | Pendiente    | La hace el dueño (lista abajo)        |
+| Suite                            | Pruebas | Resultado                                    | Dónde                                 |
+| -------------------------------- | ------- | -------------------------------------------- | ------------------------------------- |
+| Unitarias                        | 175     | Pasan                                        | Entorno del asistente, Node 22        |
+| Integración (IndexedDB simulada) | 34      | Pasan                                        | Entorno del asistente, fake-indexeddb |
+| E2E móvil (perfil iPhone 17 Pro) | 43      | Pasan                                        | Entorno del asistente, Chrome 158     |
+| E2E escritorio                   | 2       | Pasan                                        | Entorno del asistente, Chrome 158     |
+| E2E en Chromium y WebKit         | 88      | 87 pasan, 1 omitida (sin conexión en WebKit) | GitHub Actions, ejecución 49700131155 |
+| Prueba física en iPhone          | —       | Pendiente                                    | La hace el dueño (lista abajo)        |
 
 ### Casos obligatorios cubiertos en la Fase 3
 
