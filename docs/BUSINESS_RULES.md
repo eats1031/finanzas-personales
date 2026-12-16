@@ -186,6 +186,33 @@ movimientos programados no entran en los totales.
   transferencia programada compromete dinero solo si va a una cuenta que no es disponible.
 - Puede ser negativo: significa que lo comprometido supera el disponible.
 
+## Reglas de la Fase 5 (reportes)
+
+- Solo cuentan los movimientos ejecutados con fecha hasta hoy. Ingresos y gastos salen de los
+  asientos de categorías de ingreso y de gasto, igual que en el inicio y el historial:
+  transferencias, pagos de tarjeta, capital de deudas, desembolsos y ajustes no son ingresos ni
+  gastos. Un abono a deuda cuenta solo por sus intereses.
+- Una compra con tarjeta es gasto el día de la compra y se atribuye a la tarjeta (no a la cuenta
+  con que después se paga la tarjeta).
+- Períodos: mes calendario, año calendario o rango propio. El período anterior tiene la misma
+  duración y termina el día antes del inicio.
+- Variación = (actual − anterior) ÷ anterior, entera; sin valor anterior no se muestra.
+- Tasa de ahorro = (ingresos − gastos) ÷ ingresos, entera; sin ingresos se muestra "—".
+- Porcentajes con un decimal. En cada lista suman exactamente 100,0 % (método del mayor
+  residuo), por eso un mismo valor puede verse con una décima de diferencia en dos listas
+  distintas. La dona muestra las 7 categorías más grandes y el resto en "Otras".
+- Gasto diario promedio = gastos ÷ días transcurridos del período; estimado al cierre = promedio
+  × días del período. Ambos se redondean a pesos y se presentan como estimación.
+- Patrimonio neto = dinero en cuentas (activas o archivadas) − deudas de tarjetas y préstamos, al
+  último día de cada mes (u hoy en el mes en curso). Los meses antes de la primera cuenta no se
+  muestran.
+- Deudas en el período: deuda al día anterior al inicio y al final (u hoy); pagos a tarjetas;
+  capital abonado a préstamos; intereses y cargos = categorías "Intereses y cargos financieros" y
+  "Cuota de manejo".
+- CSV: una fila por movimiento ejecutado del período, separador ";", valores sin miles y con coma
+  decimal, fechas DD/MM/AAAA y BOM UTF-8. Un texto que empieza por = + - @ se antepone con un
+  apóstrofo para que la hoja de cálculo no lo ejecute como fórmula.
+
 ## Redondeo
 
 - Reparto en cuotas: partes iguales; el residuo va a la última cuota (la suma es exacta).

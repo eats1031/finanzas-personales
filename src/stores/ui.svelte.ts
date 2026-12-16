@@ -23,6 +23,13 @@ class UIStore {
   recurrence = $state<{ id?: Id } | null>(null);
   subscription = $state<{ id?: Id } | null>(null);
   occurrence = $state<{ recurrenceId: Id; date: string } | null>(null);
+  /** Fase 5: filtros con los que se abre Movimientos desde un reporte (se consumen una vez). */
+  movementPreset = $state<{
+    start: string;
+    end: string;
+    categoryId?: Id;
+    accountId?: Id;
+  } | null>(null);
 
   closeAll() {
     this.quickAdd = false;

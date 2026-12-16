@@ -139,3 +139,7 @@ Credenciales bancarias, números completos de tarjeta, CVV. De una tarjeta solo 
 | Versión | Fase | Cambio          |
 | ------- | ---- | --------------- |
 | 1       | 1    | Esquema inicial |
+
+## Fase 5
+
+Sin cambios de esquema ni de datos: los reportes solo leen. Siguen en la **v1**.

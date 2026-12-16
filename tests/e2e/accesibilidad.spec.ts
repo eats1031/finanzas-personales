@@ -187,3 +187,39 @@ test('metas, programados y suscripciones (formularios y detalle) sin fallos grav
   await expect(page.getByTestId('pending-banner')).toBeVisible();
   expect(await check()).toEqual([]);
 });
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`reportes con datos sin fallos graves (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    await page.goto('./#/cuentas');
+    await page.getByRole('button', { name: 'Crear cuenta' }).click();
+    await page.getByTestId('account-form').getByLabel('Nombre').fill('Bancolombia');
+    await page.getByTestId('opening-balance').fill('1000000');
+    await page.getByTestId('save-account').click();
+    await expect(page.getByTestId('account-form')).toBeHidden();
+    for (const [kind, amount, category] of [
+      ['income', '3000000', 'Salario'],
+      ['expense', '900000', 'Vivienda'],
+      ['expense', '250000', 'Alimentación'],
+      ['expense', '80000', 'Otros gastos'],
+    ] as const) {
+      await page.getByTestId('add-button').click();
+      await page.getByTestId(`quick-${kind}`).click();
+      const form = page.getByTestId('movement-form');
+      await form.getByTestId('amount-input').fill(amount);
+      await form.getByRole('radio', { name: category, exact: true }).click();
+      await form.getByTestId('save-movement').click();
+      await expect(form).toBeHidden();
+    }
+    await page.goto('./#/reportes');
+    await expect(page.getByTestId('category-line').first()).toBeVisible();
+    await page.getByTestId('evolution-chart').getByText('Ver datos').click();
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .analyze();
+    const serious = results.violations
+      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`);
+    expect(serious).toEqual([]);
+  });
+}

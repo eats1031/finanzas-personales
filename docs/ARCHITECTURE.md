@@ -64,8 +64,8 @@ de los módulos Cuentas/Tarjetas/Deudas y Presupuestos/Metas/Calendario/Suscripc
 Dependencias previstas y descartadas: date-fns (no hizo falta en la Fase 4; las fechas usan `domain/dates`).
 
 Tamaño: Fase 2, 303 KB de JavaScript (98 KB comprimido); Fase 3, 379 KB (116 KB comprimido);
-Fase 4, 462 KB (135 KB comprimido). Todo se precarga para usarse sin conexión. En la Fase 7 se
-evaluará dividir el código por pantallas.
+Fase 4, 462 KB (135 KB comprimido); Fase 5, 495 KB (146 KB comprimido). Todo se precarga para
+usarse sin conexión. En la Fase 7 se evaluará dividir el código por pantallas.
 
 ## Flujo de una escritura (Fase 2)
 
@@ -90,6 +90,13 @@ valida dentro de la misma transacción que esa fecha siga pendiente y la avanza,
 ocurrencia nunca se registra dos veces. El registro automático corre al abrir la app y cuando
 cambia el día. No se agregó ninguna dependencia: las fechas se calculan con las funciones
 propias de `domain/dates` (date-fns no hizo falta).
+
+Fase 5: `domain/reports` calcula todo desde los asientos, con las mismas reglas que el inicio y
+el historial (por eso las cifras cuadran). Los gráficos son componentes SVG propios en
+`ui/charts` (barras, línea y dona) sin librerías, como se propuso en la Fase 0: cada uno tiene un
+resumen para lectores de pantalla y una tabla "Ver datos". Los colores categóricos
+(`--chart-1` a `--chart-7`) siguen la paleta de referencia validada para daltonismo en modo
+claro y oscuro; los nombres y valores siempre van en texto al lado del color.
 
 ## Decisiones
 

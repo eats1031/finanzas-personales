@@ -109,7 +109,7 @@ test.describe('navegación', () => {
 
   test('Reportes y Configuración se abren desde la cabecera del inicio', async ({ page }) => {
     await openApp(page);
-    await page.getByRole('link', { name: 'Reportes' }).click();
+    await page.getByRole('link', { name: 'Reportes', exact: true }).click();
     await expect(page.getByTestId('page-reportes')).toBeVisible();
     await page.goBack();
     await page.getByRole('link', { name: 'Configuración' }).click();

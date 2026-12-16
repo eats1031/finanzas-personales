@@ -25,6 +25,8 @@
   import { goalProgress } from '$domain/goals/goals';
   import { calendarInput, pendingConfirmations } from '$features/planning/planning-view';
   import EventList from '$features/planning/EventList.svelte';
+  import BarChart from '$ui/charts/BarChart.svelte';
+  import { monthlySeries, shortMonth } from '$domain/reports/reports';
   import ProgressBar from '$ui/components/ProgressBar.svelte';
   import { budgetRows, statusText } from '$features/budgets/budget-view';
   import BudgetCard from '$features/budgets/BudgetCard.svelte';
@@ -55,6 +57,9 @@
       : [],
   );
   const pending = $derived($ledger ? pendingConfirmations($ledger, appStatus.today) : []);
+  const evolution = $derived(
+    $ledger ? monthlySeries($ledger, appStatus.today, 6, appStatus.today) : [],
+  );
   const pendingCount = $derived(pending.reduce((n, p) => n + p.count, 0));
   const canSpend = $derived(
     summary && planInput ? spendable(summary.available, planInput, appStatus.today) : undefined,
@@ -327,13 +332,31 @@
         </EmptyState>
       {/if}
     </Card>
-    <Card title="Evolución">
-      <EmptyState
-        icon={TrendingUp}
-        title="Sin datos suficientes"
-        text="Ingresos frente a gastos, evolución del saldo y gastos por categoría."
-        phase={5}
-      />
+    <Card title="Evolución" testid="dashboard-evolution">
+      {#snippet action()}
+        <a class="see-all" href={href('/reportes')}>Ver reportes</a>
+      {/snippet}
+      {#if evolution.some((p) => p.income || p.expense)}
+        <BarChart
+          points={evolution.map((p) => ({
+            label: shortMonth(p.month),
+            title: monthLabel(p.month),
+            values: [p.income, p.expense],
+          }))}
+          series={[
+            { name: 'Ingresos', color: 'var(--chart-1)' },
+            { name: 'Gastos', color: 'var(--chart-2)' },
+          ]}
+          height={150}
+          summary="Ingresos y gastos de los últimos 6 meses."
+        />
+      {:else}
+        <EmptyState
+          icon={TrendingUp}
+          title="Sin datos suficientes"
+          text="Cuando registres ingresos y gastos verás aquí cómo cambian mes a mes."
+        />
+      {/if}
     </Card>
   </div>
 </div>

@@ -37,6 +37,18 @@
   let max = $state<Cents | null>(null);
   let showFilters = $state(false);
 
+  // Desde un reporte: abre el historial con el período y la categoría o cuenta del reporte.
+  if (ui.movementPreset) {
+    const preset = ui.movementPreset;
+    period = 'custom';
+    customStart = preset.start;
+    customEnd = preset.end;
+    categoryId = preset.categoryId ?? '';
+    accountId = preset.accountId ?? '';
+    showFilters = !!(preset.categoryId || preset.accountId);
+    ui.movementPreset = null;
+  }
+
   const all = $derived($ledger ? buildMovementItems($ledger, appStatus.today) : []);
   const range = $derived(
     periodRange(period, appStatus.today, { start: customStart, end: customEnd }),

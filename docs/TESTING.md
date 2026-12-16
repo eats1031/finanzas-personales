@@ -10,6 +10,47 @@ npm run verify      # todo, en el mismo orden que la CI
 
 Los datos de prueba son siempre sintéticos. Nunca se usan datos financieros reales.
 
+## Fase 5 · resultados (16/12/2026)
+
+| Suite                            | Pruebas | Resultado    | Dónde                                 |
+| -------------------------------- | ------- | ------------ | ------------------------------------- |
+| Unitarias                        | 206     | Pasan        | Entorno del asistente, Node 22        |
+| Integración (IndexedDB simulada) | 53      | Pasan        | Entorno del asistente, fake-indexeddb |
+| E2E móvil (perfil iPhone 17 Pro) | 61      | Pasan        | Entorno del asistente, Chrome 158     |
+| E2E escritorio                   | 2       | Pasan        | Entorno del asistente, Chrome 158     |
+| E2E en Chromium y WebKit         | 124     | CI_PENDIENTE | GitHub Actions                        |
+| Prueba física en iPhone          | —       | Pendiente    | La hace el dueño (lista abajo)        |
+
+### Criterio de cierre: las cifras cuadran con los movimientos
+
+- Integración (`tests/integration/reports.test.ts`): un mes con todos los tipos de movimiento
+  (ingresos, gastos, compra diferida, intereses, pago de tarjeta, transferencia, abono con
+  intereses, ajuste y un gasto futuro). Se comprueba que los totales del reporte = historial
+  filtrado = inicio; que por categoría, por naturaleza y por cuenta suman el total de gastos; que
+  los porcentajes suman 100,0 %; que 12 meses de la evolución suman lo mismo que el rango de 12
+  meses; que el patrimonio de hoy = cuentas − deudas del inicio; que la deuda final = inicial +
+  compras y cargos − pagos; y que la columna de gastos del CSV suma el total.
+- Unitarias: períodos (cruce de año, febrero, rango y su anterior), mayor residuo, variación,
+  ritmo y estimado, formato corto, CSV (números, fórmulas, separadores) y escalas de los gráficos.
+- E2E (`tests/e2e/reportes.spec.ts`): movimientos registrados por la interfaz; el reporte
+  coincide con el inicio y con el historial al tocar una categoría; mes anterior; tabla de datos
+  del gráfico; patrimonio; descarga del CSV con una fila por movimiento; estado vacío.
+- Accesibilidad: Reportes con datos en modo claro y oscuro, con la tabla de datos abierta.
+- Paleta de los gráficos validada con el script de la guía de visualización: separación para
+  daltonismo ≥ 11,8 (claro) y 10,1 (oscuro); los colores claros con contraste menor a 3:1 van
+  siempre con nombre, valor y porcentaje en texto.
+
+### Lista de comprobación en tu iPhone (Fase 5)
+
+1. Actualiza la app (aviso "Hay una nueva versión") o ábrela de nuevo.
+2. Abre Reportes desde el ícono de la cabecera del Inicio.
+3. Compara ingresos y gastos del mes con la tarjeta "Este mes" del Inicio.
+4. Toca una categoría: el historial debe mostrar sus movimientos y sumar lo mismo.
+5. Cambia a mes anterior, a "Año" y a "Rango". Toca las barras y la línea para ver sus valores.
+6. Exporta el CSV y ábrelo en Numbers o Excel: revisa tildes, fechas y valores.
+7. Revisa el modo oscuro y la tarjeta "Evolución" del Inicio.
+8. Usa solo datos de prueba: la Fase 5 aún es vista previa.
+
 ## Fase 4 · resultados (16/12/2026)
 
 | Suite                            | Pruebas | Resultado                                     | Dónde                                 |

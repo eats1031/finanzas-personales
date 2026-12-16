@@ -3,6 +3,35 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 Versiones `0.x` = vista previa por fases; `1.0.0` = publicación oficial (Fase 8).
 
+## [0.5.0] · Fase 5 · Estadísticas y reportes
+
+### Añadido
+
+- Pantalla de Reportes con período por mes, por año o por rango de fechas, y comparación con el
+  período anterior de la misma duración.
+- Resumen: ingresos, gastos, ahorro, tasa de ahorro, gasto diario promedio y gasto estimado al
+  cierre del mes en curso.
+- Gastos e ingresos por categoría (dona y lista con porcentaje y valor del período anterior).
+  Tocar una categoría abre el historial filtrado por ella y por el período.
+- Gastos fijos, variables y ocasionales, según la naturaleza de cada categoría.
+- Ingresos y gastos por mes (6 meses; 12 en la vista anual) y patrimonio neto al cierre de cada
+  mes, con lectura al tocar y una tabla "Ver datos" con todas las cifras.
+- Deudas en el período: deuda al inicio y al final, pagos a tarjetas, capital abonado e
+  intereses y cargos financieros.
+- Gastos por cuenta o tarjeta y los cinco mayores gastos.
+- Exportar los movimientos del período a CSV (separador ";", coma decimal, protegido contra
+  fórmulas). El archivo se crea en el dispositivo.
+- Inicio: la tarjeta "Evolución" muestra ingresos y gastos de los últimos 6 meses.
+
+### Cambiado
+
+- La entrega de archivos (respaldo y CSV) usa una sola función compartida.
+- El repositorio rechaza archivos `.csv` (`.gitignore` y verificación de CI).
+
+### Corregido
+
+- El ROADMAP seguía mostrando la Fase 4 como "Pendiente" (el reemplazo del texto no coincidió).
+
 ## [0.4.0] · Fase 4 · Ahorro y planificación
 
 ### Añadido

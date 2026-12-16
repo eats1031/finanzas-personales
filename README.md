@@ -4,10 +4,10 @@ Aplicación web progresiva (PWA) de finanzas personales, pensada primero para iP
 usable desde el computador. Funciona sin conexión y **sin servidor**: todos los datos se guardan
 solo en el dispositivo, en IndexedDB.
 
-> **Estado:** vista previa · Fase 4. Ya permite cuentas, ingresos, gastos, transferencias,
+> **Estado:** vista previa · Fase 5. Ya permite cuentas, ingresos, gastos, transferencias,
 > tarjetas de crédito, deudas, presupuestos, metas de ahorro, movimientos programados,
-> suscripciones, calendario y exportar una copia. Faltan reportes y la restauración de copias.
-> No registres datos reales hasta la versión oficial. Ver [docs/ROADMAP.md](docs/ROADMAP.md).
+> suscripciones, calendario, reportes con gráficos, exportar a CSV y exportar una copia. Falta la
+> restauración de copias (Fase 6). No registres datos reales hasta la versión oficial. Ver [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Qué hace (cuando esté completa)
 
