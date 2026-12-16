@@ -14,8 +14,8 @@ Estados: **Aprobada** (por el dueño) · **Pendiente de aprobación** · **En de
 | 3    | Tarjetas, deudas y presupuestos | Aprobada (15/12/2026)   | Ningún gasto duplicado                    |
 | 4    | Ahorro y planificación          | Aprobada (16/12/2026)   | Lo programado no altera saldos            |
 | 5    | Estadísticas y reportes         | Aprobada (16/12/2026)   | Las cifras cuadran con los movimientos    |
-| 6    | Copias de seguridad y migración | Pendiente de aprobación | Exportar, borrar y restaurar sin pérdidas |
-| 7    | Pruebas integrales              | Pendiente               | Sin errores críticos abiertos             |
+| 6    | Copias de seguridad y migración | Aprobada (16/12/2026)   | Exportar, borrar y restaurar sin pérdidas |
+| 7    | Pruebas integrales              | Pendiente de aprobación | Sin errores críticos abiertos             |
 | 8    | Despliegue oficial              | Pendiente               | URL pública y documentación final         |
 
 ## Decisiones aprobadas en la Fase 0
@@ -104,3 +104,14 @@ es **opcional** en cada exportación.
 - [x] Migración entre teléfonos: guía en Ajustes y opción "Restaurar una copia" al abrir la app vacía
 - [x] Migración de copias de versiones anteriores (marco listo; hoy solo existe la v1)
 - [x] Exportar, borrar y restaurar sin pérdidas (criterio de cierre; casos 17–20)
+
+## Fase 7 · contenido
+
+- [x] Recorrido de punta a punta con los 20 casos obligatorios (Chromium y WebKit), sin errores en la consola
+- [x] Bordes de fecha con el reloj fijo (medianoche de fin de año en Bogotá, día 31 en febrero)
+- [x] Rendimiento con 4 años de datos (más de 12 000 movimientos): cálculos y pantallas
+- [x] Una sola consulta compartida a la base y el historial por tandas (B-17, B-18)
+- [x] Auditoría de objetivos táctiles (44 px) y pantalla de 320 px (B-20, B-21)
+- [x] Uso completo con teclado y foco visible
+- [x] Política de seguridad de contenido (CSP) y privacidad de URL y localStorage
+- [x] Revisión de errores: ninguno abierto (criterio de cierre)

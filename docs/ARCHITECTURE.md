@@ -65,8 +65,9 @@ Dependencias previstas y descartadas: date-fns (no hizo falta en la Fase 4; las 
 
 Tamaño: Fase 2, 303 KB de JavaScript (98 KB comprimido); Fase 3, 379 KB (116 KB comprimido);
 Fase 4, 462 KB (135 KB comprimido); Fase 5, 495 KB (146 KB comprimido); Fase 6, 495 KB
-(147 KB) más dos partes que se cargan al abrirlas: Reportes (22 KB) y Restaurar (9 KB). Todo
-se precarga para usarse sin conexión (hay una prueba que abre ambas sin red).
+(147 KB) más dos partes que se cargan al abrirlas: Reportes (22 KB) y Restaurar (9 KB); Fase 7,
+496 KB (147 KB). Todo se precarga para usarse sin conexión (hay una prueba que abre ambas sin
+red).
 
 ## Flujo de una escritura (Fase 2)
 
@@ -121,3 +122,18 @@ anteriores), `restore.ts` (reemplazo atómico, deshacer y borrar todo) y `downlo
 (entrega del archivo). La interfaz está en `features/settings` (`BackupCard`, `RestoreSheet`,
 `ResetDataSheet`). Los datos de una copia nunca pasan por el estado reactivo de Svelte con proxy
 (`$state.raw`), porque IndexedDB no puede guardar proxies (B-16).
+
+## Rendimiento y seguridad (Fase 7)
+
+- `ledgerQuery()` devuelve una consulta viva **compartida** por base: se lee una vez y se reparte
+  el resultado a todas las pantallas; quien se suscribe recibe el último valor al instante y la
+  consulta se detiene cuando nadie la escucha.
+- `MovementList` dibuja por tandas de 150 ("Mostrar más"); los totales usan la lista completa.
+- Con 4 años de datos (12 000 movimientos), los cálculos de cada pantalla toman menos de 40 ms;
+  abrir el inicio, unos 0,25 s; ver el historial completo, 0,2 s después de cargar; guardar un
+  gasto hasta ver el saldo nuevo, unos 0,2–1,1 s (medido en Chrome de escritorio; en el iPhone
+  puede ser más lento).
+- Política de seguridad de contenido como `<meta>` (GitHub Pages no permite cabeceras): solo
+  scripts propios y el del tema por su huella SHA-256, sin conexiones a otros dominios, sin
+  `object`, `base-uri 'self'`, `form-action 'none'`. Los estilos en línea se permiten porque
+  Svelte los usa. La genera un plugin de Vite al compilar (`vite.config.ts`).

@@ -200,7 +200,9 @@
   </Card>
 
   <Card>
-    {#if !all.length}
+    {#if !$ledger}
+      <p class="loading">Cargando movimientos…</p>
+    {:else if !all.length}
       <EmptyState
         icon={Receipt}
         title="Aún no hay movimientos"
@@ -227,6 +229,11 @@
   .search {
     position: relative;
   }
+  .loading {
+    padding: var(--space-6) 0;
+    text-align: center;
+    color: var(--text-2);
+  }
   .search :global(svg) {
     position: absolute;
     left: var(--space-3);
@@ -250,7 +257,7 @@
   }
   .periods button {
     flex: none;
-    min-height: 36px;
+    min-height: var(--touch);
     padding: 0 var(--space-3);
     border: 1px solid var(--border);
     border-radius: var(--radius-pill);

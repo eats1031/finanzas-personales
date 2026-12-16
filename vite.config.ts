@@ -4,6 +4,8 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath, URL } from 'node:url';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import type { Plugin } from 'vite';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
   version: string;
@@ -11,6 +13,44 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 
 // Ruta pública en GitHub Pages: https://eats1031.github.io/finanzas-personales/
 const BASE = '/finanzas-personales/';
+
+/**
+ * Política de seguridad de contenido (Fase 7). GitHub Pages no permite cabeceras propias, así
+ * que va como <meta> en la versión compilada: solo se ejecuta código de la propia app (el único
+ * script en línea, el del tema, se autoriza por su huella), no se conecta a ningún otro dominio
+ * ni se incrusta en otros sitios por <object>. Los estilos en línea son necesarios para Svelte.
+ */
+function contentSecurityPolicy(): Plugin {
+  return {
+    name: 'finanzas-csp',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+          (m) => `'sha256-${createHash('sha256').update(m[1]!).digest('base64')}'`,
+        );
+        const policy = [
+          "default-src 'self'",
+          `script-src 'self' ${hashes.join(' ')}`,
+          "style-src 'self' 'unsafe-inline'",
+          "img-src 'self' data: blob:",
+          "font-src 'self'",
+          "connect-src 'self'",
+          "worker-src 'self'",
+          "manifest-src 'self'",
+          "object-src 'none'",
+          "base-uri 'self'",
+          "form-action 'none'",
+        ].join('; ');
+        return html.replace(
+          '<meta charset="UTF-8" />',
+          `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`,
+        );
+      },
+    },
+  };
+}
 
 export default defineConfig(({ mode }) => ({
   base: BASE,
@@ -33,6 +73,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     svelte(),
+    contentSecurityPolicy(),
     mode !== 'test' &&
       VitePWA({
         registerType: 'prompt',

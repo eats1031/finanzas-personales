@@ -40,7 +40,7 @@ export interface LedgerData {
   lastBackupAt: string | null;
 }
 
-export function ledgerQuery(db: FinanzasDB = defaultDb): Observable<LedgerData> {
+function loadLedger(db: FinanzasDB): Observable<LedgerData> {
   return liveQuery(async () => {
     const [
       accounts,
@@ -112,7 +112,9 @@ export function accountRows(data: LedgerData, today: ISODate): AccountRow[] {
  * que se lee, y liveQuery responde de forma asíncrona: un formulario que prepara valores por
  * defecto al abrirse debe esperar los datos en lugar de leer `undefined`.
  */
-export function firstValue<T>(query: Observable<T>): Promise<T> {
+export function firstValue<T>(query: {
+  subscribe(o: { next?: (v: T) => void; error?: (e: unknown) => void }): { unsubscribe(): void };
+}): Promise<T> {
   return new Promise((resolve, reject) => {
     let done = false;
     const subscription = query.subscribe({
@@ -128,6 +130,68 @@ export function firstValue<T>(query: Observable<T>): Promise<T> {
       },
     });
   });
+}
+
+type Listener = { next?: (v: LedgerData) => void; error?: (e: unknown) => void };
+
+/**
+ * Una sola consulta viva por base, compartida por todas las pantallas (Fase 7). Antes cada
+ * componente tenía la suya: con miles de movimientos, cada cambio hacía que veintitantas
+ * consultas leyeran todas las tablas a la vez. Ahora se lee una vez y se reparte el resultado;
+ * quien se suscribe recibe de inmediato el último valor. La consulta se detiene cuando ya nadie
+ * la escucha.
+ */
+class SharedLedger {
+  #listeners = new Set<Listener>();
+  #last: LedgerData | undefined;
+  #source: { unsubscribe(): void } | null = null;
+  constructor(private db: FinanzasDB) {}
+
+  subscribe(observer: ((v: LedgerData) => void) | Listener): {
+    unsubscribe(): void;
+    closed: boolean;
+  } {
+    const listener: Listener = typeof observer === 'function' ? { next: observer } : observer;
+    this.#listeners.add(listener);
+    if (this.#last !== undefined) listener.next?.(this.#last);
+    if (!this.#source) {
+      this.#source = loadLedger(this.db).subscribe({
+        next: (value) => {
+          this.#last = value;
+          for (const l of [...this.#listeners]) l.next?.(value);
+        },
+        error: (error) => {
+          for (const l of [...this.#listeners]) l.error?.(error);
+        },
+      });
+    }
+    const handle = {
+      closed: false,
+      unsubscribe: () => {
+        if (handle.closed) return;
+        handle.closed = true;
+        this.#listeners.delete(listener);
+        if (!this.#listeners.size && this.#source) {
+          this.#source.unsubscribe();
+          this.#source = null;
+          this.#last = undefined;
+        }
+      },
+    };
+    return handle;
+  }
+}
+
+const shared = new WeakMap<FinanzasDB, SharedLedger>();
+
+/** Datos de la app como store de Svelte (`$ledger`) u observable (`firstValue`). */
+export function ledgerQuery(db: FinanzasDB = defaultDb): SharedLedger {
+  let s = shared.get(db);
+  if (!s) {
+    s = new SharedLedger(db);
+    shared.set(db, s);
+  }
+  return s;
 }
 
 /** Resumen del inicio, descontando del disponible lo apartado en metas sin cuenta propia. */

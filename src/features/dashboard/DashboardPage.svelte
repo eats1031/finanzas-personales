@@ -469,6 +469,11 @@
     gap: var(--space-4);
   }
   .see-all {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+    margin: -14px 0;
+    padding: 0 var(--space-1);
     font-size: var(--fs-caption);
     font-weight: var(--fw-semibold);
     text-decoration: none;
