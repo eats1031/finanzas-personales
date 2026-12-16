@@ -91,6 +91,18 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
+
+  /* Gráficos (Fase 5): orden categórico fijo, validado para daltonismo (paleta de referencia
+     de visualización). Ingresos = serie 1, gastos = serie 2. "Otros" es gris neutro. */
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #ee7fac;
+  --chart-6: #008a17;
+  --chart-7: #6a4ce2;
+  --chart-other: #a3adb6;
+  --chart-grid: #e8edf1;
 }
 
 :root[data-theme='dark'] {
@@ -122,6 +134,16 @@
   /* En oscuro no hay sombras: se usan bordes */
   --shadow-sm: none;
   --shadow-float: 0 0 0 1px var(--border);
+
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-6: #0aac23;
+  --chart-7: #9887ef;
+  --chart-other: #6b7a88;
+  --chart-grid: #24333f;
 }
 
 @media (prefers-reduced-motion: reduce) {

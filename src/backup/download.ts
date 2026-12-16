@@ -4,8 +4,9 @@
  */
 import { buildBackup, backupFileName, markBackupDone } from './export';
 import { PREFS_KEY } from '$stores/preferences.svelte';
+import { deliverFile, type DeliverOutcome } from '$shared/deliver-file';
 
-export type ExportOutcome = 'shared' | 'downloaded' | 'cancelled';
+export type ExportOutcome = DeliverOutcome;
 
 function readPreferences(): unknown {
   try {
@@ -22,33 +23,11 @@ export async function exportBackup(options: { preferShare: boolean }): Promise<E
     preferences: readPreferences(),
   });
   const json = JSON.stringify(backup, null, 2);
-  const name = backupFileName();
-  const file = new File([json], name, { type: 'application/json' });
-
-  if (
-    options.preferShare &&
-    typeof navigator.canShare === 'function' &&
-    navigator.canShare({ files: [file] })
-  ) {
-    try {
-      await navigator.share({ files: [file], title: 'Copia de seguridad de Finanzas' });
-      await markBackupDone();
-      return 'shared';
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled';
-      // Si compartir falla por otra razón, se intenta la descarga normal.
-    }
-  }
-
-  const url = URL.createObjectURL(file);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.rel = 'noopener';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  await markBackupDone();
-  return 'downloaded';
+  const file = new File([json], backupFileName(), { type: 'application/json' });
+  const outcome = await deliverFile(file, {
+    preferShare: options.preferShare,
+    title: 'Copia de seguridad de Finanzas',
+  });
+  if (outcome !== 'cancelled') await markBackupDone();
+  return outcome;
 }

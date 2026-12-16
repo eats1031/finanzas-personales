@@ -21,6 +21,8 @@ finanzas-*.json
 respaldo-*.json
 backup-*.json
 *.backup.json
+# Exportaciones de movimientos (Fase 5)
+*.csv
 
 # Sistema y editores
 .DS_Store

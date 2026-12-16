@@ -131,6 +131,29 @@ export function formatCOP(value: Cents, options: FormatOptions = {}): string {
 }
 
 /**
+ * Formato corto para ejes y etiquetas de gráficos: "$ 850 mil", "$ 4,5 M", "$ 1.250 M".
+ * Redondea a una cifra decimal en millones (si es menor que 100 M) y a enteros en miles.
+ */
+export function formatCompactCOP(value: Cents): string {
+  assertCents(value);
+  const pesos = Math.abs(value) / CENTS_PER_PESO;
+  const sign = value < 0 ? MINUS : '';
+  let body: string;
+  if (pesos >= 1_000_000) {
+    const millions = pesos / 1_000_000;
+    const rounded = millions < 100 ? Math.round(millions * 10) / 10 : Math.round(millions);
+    const [int, dec] = String(rounded).split('.');
+    body = `${groupThousands(Number(int))}${dec ? `,${dec}` : ''} M`;
+  } else if (pesos >= 1_000) {
+    const thousands = Math.round(pesos / 1_000);
+    body = thousands >= 1_000 ? '1 M' : `${thousands} mil`;
+  } else {
+    body = groupThousands(Math.round(pesos));
+  }
+  return `${sign}$${NBSP}${body}`;
+}
+
+/**
  * Interpreta lo que el usuario escribe en un campo de valor (formato colombiano).
  * Acepta "1.250.000", "1250000", "$ 1.250.000", "45.320,50", "45320,5".
  * El punto siempre es separador de miles; la coma, separador decimal.

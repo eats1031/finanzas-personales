@@ -8,6 +8,8 @@ const FORBIDDEN = [
   /(^|\/)respaldo-[^/]*\.json$/i,
   /(^|\/)backup-[^/]*\.json$/i,
   /\.backup\.json$/i,
+  // Fase 5: exportaciones CSV de movimientos. El repositorio no tiene ningún CSV legítimo.
+  /\.csv$/i,
   /(^|\/)\.env(\..*)?$/i,
   /\.(pem|key)$/i,
 ];
