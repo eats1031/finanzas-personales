@@ -7,18 +7,16 @@
     title: string;
     text?: string;
     /** Fase en la que se habilita esta función (solo en la vista previa). */
-    phase?: number;
     children?: Snippet;
   }
 
-  let { icon: Icon, title, text, phase, children }: Props = $props();
+  let { icon: Icon, title, text, children }: Props = $props();
 </script>
 
 <div class="empty">
   <div class="icon"><Icon size={22} aria-hidden="true" /></div>
   <p class="title">{title}</p>
   {#if text}<p class="text">{text}</p>{/if}
-  {#if phase}<span class="phase">Llega en la Fase {phase}</span>{/if}
   {#if children}<div class="extra">{@render children()}</div>{/if}
 </div>
 
@@ -48,14 +46,6 @@
     font-size: var(--fs-caption);
     color: var(--text-2);
     max-width: 32ch;
-  }
-  .phase {
-    font-size: var(--fs-caption);
-    font-weight: var(--fw-medium);
-    color: var(--warning);
-    background: var(--warning-soft);
-    padding: 2px var(--space-3);
-    border-radius: var(--radius-pill);
   }
   .extra {
     margin-top: var(--space-2);

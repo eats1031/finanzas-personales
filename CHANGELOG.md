@@ -3,6 +3,27 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 Versiones `0.x` = vista previa por fases; `1.0.0` = publicación oficial (Fase 8).
 
+## [1.0.0] · Fase 8 · Versión oficial
+
+Primera versión oficial. Incluye todo lo de las fases 1 a 7: cuentas y billeteras, ingresos,
+gastos y transferencias; tarjetas de crédito con compras a cuotas; deudas y préstamos;
+presupuestos; metas de ahorro; movimientos programados y suscripciones; calendario; reportes y
+CSV; copias de seguridad cifrables con restauración y migración entre teléfonos; funcionamiento
+sin conexión.
+
+### Cambiado
+
+- Canal oficial: sin la franja "Vista previa". Una compilación con `APP_CHANNEL=preview` la
+  sigue mostrando, para pruebas locales.
+- Solo se publica `main`. Las ramas de fase ya no se despliegan.
+
+### Añadido
+
+- Aviso único al abrir la versión oficial con datos de la vista previa: "Empezar de cero" (con
+  la opción de exportar antes) o "Conservar mis datos". Un teléfono sin datos no lo ve.
+- Guía de uso (`docs/GUIA_DE_USO.md`) y proceso de publicación, versiones y reversión
+  (`docs/DEPLOYMENT.md`).
+
 ## [0.7.0] · Fase 7 · Pruebas integrales
 
 ### Añadido

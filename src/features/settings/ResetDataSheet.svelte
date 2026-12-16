@@ -12,6 +12,7 @@
   import { exportBackup } from '$backup/download';
   import { resetAllData } from '$backup/restore';
   import { router } from '$app/router.svelte';
+  import { preferences } from '$stores/preferences.svelte';
 
   const WORD = 'BORRAR';
   let typed = $state('');
@@ -35,6 +36,7 @@
     busy = true;
     try {
       await resetAllData();
+      preferences.markOfficialWelcomeDone();
       toasts.show('success', 'Se borraron todos los datos de este teléfono.');
       ui.resetData = false;
       router.go('/');

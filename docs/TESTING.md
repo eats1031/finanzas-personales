@@ -10,6 +10,33 @@ npm run verify      # todo, en el mismo orden que la CI
 
 Los datos de prueba son siempre sintéticos. Nunca se usan datos financieros reales.
 
+## Fase 8 · resultados (16/12/2026)
+
+| Suite                            | Pruebas | Resultado    | Dónde                                 |
+| -------------------------------- | ------- | ------------ | ------------------------------------- |
+| Unitarias                        | 212     | Pasan        | Entorno del asistente, Node 22        |
+| Integración (IndexedDB simulada) | 67      | Pasan        | Entorno del asistente, fake-indexeddb |
+| E2E móvil (perfil iPhone 17 Pro) | 80      | Pasan        | Entorno del asistente, Chrome 158     |
+| E2E escritorio                   | 2       | Pasan        | Entorno del asistente, Chrome 158     |
+| E2E en Chromium y WebKit         | 162     | CI_PENDIENTE | GitHub Actions                        |
+| Prueba física en iPhone          | —       | Pendiente    | La hace el dueño tras fusionar        |
+
+Desde esta fase, todas las pruebas E2E corren contra la compilación **oficial** (la que se
+publica). Nuevas: sin franja de vista previa y canal "Oficial" con versión 1.x; un teléfono
+nuevo no ve el aviso de datos de prueba; con datos de la vista previa, "Empezar de cero" los
+borra una sola vez y "Conservar mis datos" no vuelve a preguntar.
+
+### Lista de comprobación en tu iPhone (versión oficial)
+
+1. Después de fusionar el Pull Request, espera unos minutos y abre la app instalada: toca
+   **Actualizar** cuando aparezca el aviso.
+2. Comprueba que ya no aparece la franja "Vista previa" (y que no queda nada difuminado junto a
+   la Dynamic Island, B-6).
+3. Verás "Bienvenido a la versión oficial": exporta una copia si quieres guardar las pruebas y
+   toca **Empezar de cero**.
+4. Ajustes › Información de la app: versión 1.0.0, canal Oficial.
+5. Empieza con tus datos reales y exporta tu primera copia de seguridad.
+
 ## Fase 7 · resultados (16/12/2026)
 
 | Suite                            | Pruebas | Resultado                                     | Dónde                                 |
