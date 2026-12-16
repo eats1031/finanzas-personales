@@ -132,6 +132,60 @@ movimientos programados no entran en los totales.
 - Cortes y fechas de pago de tarjetas (el pago solo si hay deuda) y cuotas de deudas con próxima
   fecha, dentro de los próximos 30 días. Servicios y suscripciones llegan en la Fase 4.
 
+## Reglas de la Fase 4
+
+### Movimientos programados
+
+- Un programado es una plantilla con frecuencia. Sus fechas futuras se calculan; **no son
+  movimientos** y no cambian saldos, ingresos, gastos ni presupuestos.
+- Cada fecha que llega queda "Por confirmar". Al confirmarla se crea el movimiento real (con el
+  valor real, que puede cambiar) y se avanza a la siguiente fecha. Omitir avanza sin registrar.
+  Las fechas se confirman en orden.
+- Con "Registrar automáticamente", las fechas vencidas se registran al abrir la app o al cambiar
+  el día. Es seguro repetirlo: cada fecha se registra una sola vez (se verifica dentro de la
+  misma transacción).
+- Confirmar antes de tiempo registra el movimiento con fecha de hoy.
+- Frecuencias: semanal, cada 14 días, quincenal (el día de inicio si es ≤ 15 y quince días
+  después, o el 15 y el último día del mes), mensual y anual (conservan el día; 31 → último día
+  de los meses cortos; 29 de febrero → 28 en años no bisiestos) y cada N días (1–365).
+- Editar un programado cambia solo lo que viene; pausarlo detiene las fechas y, al reanudarlo, se
+  saltan las que pasaron durante la pausa. Eliminarlo conserva los movimientos ya registrados.
+- Eliminar un movimiento que vino de un programado no vuelve a dejar pendiente esa fecha.
+- Un abono a deuda programado se registra como capital; si trae intereses, se edita después.
+- Una cuenta con programados vigentes no se archiva y una categoría usada en un programado no se
+  elimina.
+
+### Suscripciones
+
+- Son programados de gasto con nombre. Cobradas a una cuenta, cada cobro es un gasto; cobradas a
+  una tarjeta, cada cobro es una compra con tarjeta (sube la deuda).
+- Total mensual = suma de los equivalentes mensuales (anual ÷ 12; semanal × 52 ÷ 12; etc.) de las
+  activas. Cancelar detiene los cobros desde hoy; lo ya registrado se conserva.
+
+### Metas de ahorro
+
+- Ahorrado = aportes − retiros. No se puede retirar más de lo ahorrado ni dejar una meta en
+  negativo al borrar un aporte.
+- Sin cuenta propia, lo ahorrado en metas activas o en pausa se **aparta**: se descuenta del
+  dinero disponible (definición de la Fase 0), no del saldo total.
+- Con cuenta propia, un aporte puede registrar una transferencia real desde otra cuenta (no es
+  ingreso ni gasto). Esa transferencia no se edita desde Movimientos (se borra y se registra de
+  nuevo desde la meta) y, si se elimina, también se quita el aporte.
+- Avance = ahorrado ÷ objetivo, hacia abajo (no dice 100 % si falta un peso). Ahorro mensual
+  necesario = lo que falta ÷ meses hasta la fecha límite (mínimo 1). Fecha estimada = lo que
+  falta al ritmo promedio mensual desde el primer aporte.
+
+### "Puedes gastar sin comprometerte"
+
+- Disponible − pagos comprometidos hasta el próximo ingreso programado (ese día incluido). Sin
+  ingreso programado, se miran 30 días.
+- Compromisos: programados y suscripciones que sacan dinero de cuentas disponibles (también las
+  fechas vencidas sin confirmar), el pago de las tarjetas con deuda y las cuotas de las deudas.
+  Si ya hay un pago programado para una tarjeta o deuda, no se cuenta dos veces.
+- Una compra con tarjeta programada no compromete dinero ese día (se paga con la tarjeta). Una
+  transferencia programada compromete dinero solo si va a una cuenta que no es disponible.
+- Puede ser negativo: significa que lo comprometido supera el disponible.
+
 ## Redondeo
 
 - Reparto en cuotas: partes iguales; el residuo va a la última cuota (la suma es exacta).

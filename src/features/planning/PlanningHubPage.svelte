@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { CalendarDays, PiggyBank, Repeat } from '@lucide/svelte';
   import BudgetsList from '$features/budgets/BudgetsList.svelte';
-  import Card from '$ui/components/Card.svelte';
-  import EmptyState from '$ui/components/EmptyState.svelte';
+  import GoalsList from '$features/goals/GoalsList.svelte';
+  import CalendarPage from '$features/recurrences/CalendarPage.svelte';
+  import SubscriptionsList from '$features/subscriptions/SubscriptionsList.svelte';
   import PageHeader from '$ui/components/PageHeader.svelte';
   import SegmentedControl from '$ui/components/SegmentedControl.svelte';
   import { href } from '$app/routes';
@@ -23,31 +23,12 @@
 <div class="content">
   {#if section === 'presupuestos'}
     <BudgetsList />
-  {:else}
-    <Card>
-      {#if section === 'metas'}
-        <EmptyState
-          icon={PiggyBank}
-          title="Sin metas de ahorro"
-          text="Fondo de emergencia, viaje, estudios… con avance, aportes y fecha estimada."
-          phase={4}
-        />
-      {:else if section === 'calendario'}
-        <EmptyState
-          icon={CalendarDays}
-          title="Calendario vacío"
-          text="Pagos de salario, servicios, cortes y límites de tarjetas, cuotas y recurrentes."
-          phase={4}
-        />
-      {:else if section === 'suscripciones'}
-        <EmptyState
-          icon={Repeat}
-          title="Sin suscripciones"
-          text="Netflix, YouTube, iCloud y otras, con su costo mensual y anual."
-          phase={4}
-        />
-      {/if}
-    </Card>
+  {:else if section === 'metas'}
+    <GoalsList />
+  {:else if section === 'calendario'}
+    <CalendarPage />
+  {:else if section === 'suscripciones'}
+    <SubscriptionsList />
   {/if}
 </div>
 

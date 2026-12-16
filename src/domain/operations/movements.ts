@@ -191,7 +191,19 @@ function fits(account: Account | undefined, role: Role): account is Account {
   return account.kind === 'loan';
 }
 
-function categoryKindOf(kind: MovementKind): 'income' | 'expense' | null {
+/** Cuentas que sirven de origen y de destino para un tipo de movimiento (para formularios). */
+export function accountsForKind(
+  kind: MovementKind,
+  accounts: readonly Account[],
+): { from: Account[]; to: Account[] | null } {
+  const roles = ROLES[kind];
+  return {
+    from: accounts.filter((a) => fits(a, roles.from)),
+    to: roles.to ? accounts.filter((a) => fits(a, roles.to!)) : null,
+  };
+}
+
+export function categoryKindOf(kind: MovementKind): 'income' | 'expense' | null {
   if (kind === 'income') return 'income';
   if (kind === 'expense' || CARD_CHARGE_KINDS.has(kind)) return 'expense';
   return null;

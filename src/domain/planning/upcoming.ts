@@ -1,6 +1,6 @@
 /**
- * Próximos vencimientos (Fase 3): fechas de corte y de pago de las tarjetas y próximas cuotas
- * de las deudas. El calendario completo, con recurrentes y suscripciones, llega en la Fase 4.
+ * Próximos vencimientos de tarjetas y deudas (Fase 3). Desde la Fase 4 el inicio y el calendario
+ * usan `planning/calendar`, que además incluye programados, suscripciones y metas.
  */
 import type { Account, CardDetails, DebtDetails, Id } from '../types';
 import type { Cents } from '../money/money';

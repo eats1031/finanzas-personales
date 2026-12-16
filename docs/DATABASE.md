@@ -83,6 +83,25 @@ Sin cambios de esquema: la Fase 2 sigue en la **v1**.
 
 Sin cambios de esquema: la Fase 3 sigue en la **v1** (los almacenes ya existían desde la Fase 1).
 
+## Valores usados desde la Fase 4
+
+- `recurrences`: plantilla del movimiento (tipo, valor, cuentas, categoría, descripción),
+  frecuencia (`weekly`, `biweekly`, `semimonthly`, `monthly`, `yearly`, `custom` con
+  `intervalDays`), `startDate`, `endDate` opcional, `nextDate` (la próxima fecha sin confirmar
+  ni omitir), `autoConfirm` y `paused` (nuevo campo opcional). Las fechas futuras **no se
+  guardan**: se calculan. Por eso lo programado no altera saldos.
+- `transactions.recurrenceId` y `transactions.occurrenceDate` (nuevo, opcional): el movimiento
+  que confirmó esa fecha del programado.
+- `subscriptions`: nombre, programado asociado y estado (`active`, `cancelled`). Cancelar pone
+  la fecha final del programado en el día anterior.
+- `goals`: nombre, objetivo, fecha límite, cuenta propia opcional, estado (`active`, `paused`,
+  `completed`, `cancelled`).
+- `goalContributions`: fecha, valor con signo (aporte +, retiro −) y `transactionId` cuando el
+  aporte se hizo con una transferencia real.
+
+Sin cambios de esquema: la Fase 4 sigue en la **v1**. Los campos nuevos son opcionales y los
+almacenes ya existían; un respaldo de la Fase 3 sigue siendo válido.
+
 ## Formato del archivo de respaldo (v1)
 
 ```json

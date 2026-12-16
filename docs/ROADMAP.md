@@ -6,17 +6,17 @@ fusiona con la aprobación expresa del dueño del proyecto.
 Estados: **Aprobada** (por el dueño) · **Pendiente de aprobación** · **En desarrollo** ·
 **Pendiente** · **Bloqueada**.
 
-| Fase | Nombre                          | Estado                  | Criterio de cierre                        |
-| ---- | ------------------------------- | ----------------------- | ----------------------------------------- |
-| 0    | Planificación                   | Aprobada (14/12/2026)   | Aprobación del diagnóstico                |
-| 1    | Repositorio y fundamentos       | Aprobada (14/12/2026)   | Compila, CI en verde, instalable          |
-| 2    | Núcleo financiero               | Aprobada (15/12/2026)   | Saldos reconstruibles y probados          |
-| 3    | Tarjetas, deudas y presupuestos | Pendiente de aprobación | Ningún gasto duplicado                    |
-| 4    | Ahorro y planificación          | Pendiente               | Lo programado no altera saldos            |
-| 5    | Estadísticas y reportes         | Pendiente               | Las cifras cuadran con los movimientos    |
-| 6    | Copias de seguridad y migración | Pendiente               | Exportar, borrar y restaurar sin pérdidas |
-| 7    | Pruebas integrales              | Pendiente               | Sin errores críticos abiertos             |
-| 8    | Despliegue oficial              | Pendiente               | URL pública y documentación final         |
+| Fase | Nombre                          | Estado                | Criterio de cierre                        |
+| ---- | ------------------------------- | --------------------- | ----------------------------------------- |
+| 0    | Planificación                   | Aprobada (14/12/2026) | Aprobación del diagnóstico                |
+| 1    | Repositorio y fundamentos       | Aprobada (14/12/2026) | Compila, CI en verde, instalable          |
+| 2    | Núcleo financiero               | Aprobada (15/12/2026) | Saldos reconstruibles y probados          |
+| 3    | Tarjetas, deudas y presupuestos | Aprobada (15/12/2026) | Ningún gasto duplicado                    |
+| 4    | Ahorro y planificación          | Pendiente             | Lo programado no altera saldos            |
+| 5    | Estadísticas y reportes         | Pendiente             | Las cifras cuadran con los movimientos    |
+| 6    | Copias de seguridad y migración | Pendiente             | Exportar, borrar y restaurar sin pérdidas |
+| 7    | Pruebas integrales              | Pendiente             | Sin errores críticos abiertos             |
+| 8    | Despliegue oficial              | Pendiente             | URL pública y documentación final         |
 
 ## Decisiones aprobadas en la Fase 0
 
@@ -63,3 +63,16 @@ PRs #1 y #2 fusionados en `main` el 14/12/2026. Aprobada por el dueño tras su p
 - [x] Presupuestos mensuales, semanales y personalizados con alertas 50/75/90/100 %
 - [x] Próximos pagos y presupuestos en el inicio
 - [x] Ningún gasto duplicado al pagar una tarjeta (casos 6, 7 y 20)
+
+## Fase 4 · contenido
+
+- [x] Metas de ahorro: crear, editar, pausar, cumplir, cancelar y eliminar
+- [x] Aportes y retiros (apartado o transferencia real a la cuenta de la meta)
+- [x] Avance, ahorro mensual necesario, ritmo y fecha estimada
+- [x] Movimientos programados con frecuencias semanal, cada 14 días, quincenal, mensual, anual o cada N días
+- [x] Confirmar u omitir cada fecha; registro automático opcional sin duplicados
+- [x] "Repetir" al registrar un ingreso, gasto, transferencia o pago
+- [x] Suscripciones con costo mensual y anual; cancelar y reactivar
+- [x] Calendario financiero mensual con detalle del día
+- [x] Inicio: "Puedes gastar sin comprometerte", por confirmar, próximos pagos y metas
+- [x] Lo programado no altera saldos (caso 13 y regla de cierre)

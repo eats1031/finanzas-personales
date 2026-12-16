@@ -61,10 +61,11 @@ de los módulos Cuentas/Tarjetas/Deudas y Presupuestos/Metas/Calendario/Suscripc
 
 | Validación | Zod, versión ligera `zod/mini` (Fase 2) |
 
-Dependencia que se añadirá cuando su fase la necesite: date-fns (recurrencias, Fase 4).
+Dependencias previstas y descartadas: date-fns (no hizo falta en la Fase 4; las fechas usan `domain/dates`).
 
-Tamaño: Fase 2, 303 KB de JavaScript (98 KB comprimido); Fase 3, 379 KB (116 KB comprimido). Todo
-se precarga para usarse sin conexión.
+Tamaño: Fase 2, 303 KB de JavaScript (98 KB comprimido); Fase 3, 379 KB (116 KB comprimido);
+Fase 4, 462 KB (135 KB comprimido). Todo se precarga para usarse sin conexión. En la Fase 7 se
+evaluará dividir el código por pantallas.
 
 ## Flujo de una escritura (Fase 2)
 
@@ -82,6 +83,13 @@ Desde la Fase 3, un formulario que propone valores al abrirse espera el primer v
 consulta viva (`firstValue`), porque Svelte se suscribe al leerla y Dexie responde después.
 Tarjetas, deudas y presupuestos tienen su lógica pura en `domain/cards`, `domain/debts`,
 `domain/budgets` y `domain/planning` (próximos pagos), sin acceso a la base.
+
+Fase 4: `domain/recurrences` (frecuencias y ocurrencias), `domain/goals`, `domain/subscriptions`
+y `domain/planning/calendar` (calendario y "puedes gastar"). Confirmar una fecha programada
+valida dentro de la misma transacción que esa fecha siga pendiente y la avanza, así una
+ocurrencia nunca se registra dos veces. El registro automático corre al abrir la app y cuando
+cambia el día. No se agregó ninguna dependencia: las fechas se calculan con las funciones
+propias de `domain/dates` (date-fns no hizo falta).
 
 ## Decisiones
 

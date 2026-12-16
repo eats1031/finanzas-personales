@@ -10,12 +10,17 @@ import type {
   CardDetails,
   Category,
   DebtDetails,
+  Goal,
+  GoalContribution,
   Id,
   InstallmentPlan,
   Posting,
+  Recurrence,
+  Subscription,
   Transaction,
 } from '$domain/types';
-import { accountBalances } from '$domain/ledger/summary';
+import { accountBalances, computeSummary, type FinancialSummary } from '$domain/ledger/summary';
+import { reservedForGoals } from '$domain/goals/goals';
 import type { Cents } from '$domain/money/money';
 import type { ISODate } from '$domain/dates/dates';
 
@@ -28,6 +33,10 @@ export interface LedgerData {
   debtDetails: DebtDetails[];
   installmentPlans: InstallmentPlan[];
   budgets: Budget[];
+  recurrences: Recurrence[];
+  subscriptions: Subscription[];
+  goals: Goal[];
+  goalContributions: GoalContribution[];
   lastBackupAt: string | null;
 }
 
@@ -42,6 +51,10 @@ export function ledgerQuery(db: FinanzasDB = defaultDb): Observable<LedgerData> 
       debtDetails,
       installmentPlans,
       budgets,
+      recurrences,
+      subscriptions,
+      goals,
+      goalContributions,
       backup,
     ] = await Promise.all([
       db.accounts.orderBy('order').toArray(),
@@ -52,6 +65,10 @@ export function ledgerQuery(db: FinanzasDB = defaultDb): Observable<LedgerData> 
       db.debtDetails.toArray(),
       db.installmentPlans.toArray(),
       db.budgets.toArray(),
+      db.recurrences.toArray(),
+      db.subscriptions.toArray(),
+      db.goals.toArray(),
+      db.goalContributions.toArray(),
       db.meta.get('lastBackupAt'),
     ]);
     return {
@@ -63,6 +80,10 @@ export function ledgerQuery(db: FinanzasDB = defaultDb): Observable<LedgerData> 
       debtDetails,
       installmentPlans,
       budgets,
+      recurrences,
+      subscriptions,
+      goals,
+      goalContributions,
       lastBackupAt: typeof backup?.value === 'string' ? backup.value : null,
     };
   });
@@ -107,4 +128,9 @@ export function firstValue<T>(query: Observable<T>): Promise<T> {
       },
     });
   });
+}
+
+/** Resumen del inicio, descontando del disponible lo apartado en metas sin cuenta propia. */
+export function ledgerSummary(data: LedgerData, today: ISODate): FinancialSummary {
+  return computeSummary(data, today, reservedForGoals(data.goals, data.goalContributions));
 }

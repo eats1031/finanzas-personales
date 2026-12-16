@@ -21,6 +21,14 @@
   import DebtDetailPage from '$features/debts/DebtDetailPage.svelte';
   import DebtFormSheet from '$features/debts/DebtFormSheet.svelte';
   import BudgetFormSheet from '$features/budgets/BudgetFormSheet.svelte';
+  import GoalDetailPage from '$features/goals/GoalDetailPage.svelte';
+  import GoalFormSheet from '$features/goals/GoalFormSheet.svelte';
+  import ContributionSheet from '$features/goals/ContributionSheet.svelte';
+  import RecurrenceFormSheet from '$features/recurrences/RecurrenceFormSheet.svelte';
+  import ConfirmOccurrenceSheet from '$features/recurrences/ConfirmOccurrenceSheet.svelte';
+  import SubscriptionFormSheet from '$features/subscriptions/SubscriptionFormSheet.svelte';
+  import { processAutoRecurrences } from '$data/repositories/recurrences';
+  import { toasts } from '$stores/toasts.svelte';
   import MovementFormSheet from '$features/movements/MovementFormSheet.svelte';
   import MovementDetailSheet from '$features/movements/MovementDetailSheet.svelte';
   import { ui } from '$stores/ui.svelte';
@@ -32,6 +40,30 @@
 
   const route = $derived(router.route);
   const preview = __APP_CHANNEL__ === 'preview';
+
+  // Programados con registro automático: al abrir la app y cuando cambia el día.
+  $effect(() => {
+    if (appStatus.db.state !== 'ready') return;
+    const today = appStatus.today;
+    void processAutoRecurrences(undefined, today)
+      .then(({ created, failed }) => {
+        if (created) {
+          toasts.show(
+            'success',
+            created === 1
+              ? 'Se registró 1 movimiento programado.'
+              : `Se registraron ${created} movimientos programados.`,
+          );
+        }
+        if (failed.length) {
+          toasts.show(
+            'error',
+            'Un programado automático no se pudo registrar: revísalo en Planificar › Calendario.',
+          );
+        }
+      })
+      .catch((error: unknown) => console.error(error));
+  });
 </script>
 
 {#if appStatus.db.state === 'error'}
@@ -81,6 +113,8 @@
         {#key route.param}<CardDetailPage id={route.param} />{/key}
       {:else if route.name === 'deuda' && route.param}
         {#key route.param}<DebtDetailPage id={route.param} />{/key}
+      {:else if route.name === 'meta' && route.param}
+        {#key route.param}<GoalDetailPage id={route.param} />{/key}
       {:else if route.name === 'ajustes' && route.section === 'categorias'}
         <CategoriesPage />
       {:else if route.name === 'ajustes'}
@@ -109,6 +143,11 @@
     <CardFormSheet />
     <DebtFormSheet />
     <BudgetFormSheet />
+    <GoalFormSheet />
+    <ContributionSheet />
+    <RecurrenceFormSheet />
+    <ConfirmOccurrenceSheet />
+    <SubscriptionFormSheet />
   {/if}
   <ToastHost />
 {/if}
