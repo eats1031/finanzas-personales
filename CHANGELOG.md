@@ -3,6 +3,37 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 Versiones `0.x` = vista previa por fases; `1.0.0` = publicación oficial (Fase 8).
 
+## [0.2.0] · Fase 2 · Núcleo financiero
+
+### Añadido
+
+- Cuentas y billeteras: ahorros, corriente, efectivo, Nequi, Daviplata, otras billeteras y
+  cuentas personalizadas. Saldo inicial con fecha, marca de "dinero disponible", detalle con
+  historial, edición, archivo (solo con saldo en cero) y eliminación (solo sin movimientos).
+- Registro de ingresos, gastos y transferencias desde el botón +, los accesos rápidos o una
+  cuenta: valor con teclado numérico y formato `1.250.000` mientras se escribe, categoría,
+  cuenta, medio de pago, fecha, descripción y observaciones. Propone la última cuenta y
+  categoría usadas.
+- Ajuste de saldo: se escribe el saldo real y la diferencia queda como un movimiento visible que
+  no cuenta como ingreso ni gasto.
+- Historial: agrupado por día, búsqueda sin tildes, períodos (este mes, mes anterior, 30 días,
+  año, todo, personalizado), filtros por tipo, cuenta, categoría y rango de valor, y totales.
+- Detalle de movimiento con editar, duplicar y eliminar (con confirmación).
+- Categorías personalizables: crear, renombrar, clasificar (fijo, variable, ocasional), archivar
+  y eliminar solo si no tienen movimientos.
+- Dashboard vivo: saldos, ingresos, gastos y ahorro del mes, deudas y movimientos recientes se
+  recalculan solos. Recordatorio de copia de seguridad si hay movimientos y no hay copia de los
+  últimos 7 días.
+- Exportación básica de la copia de seguridad (JSON con todos los datos, conteos y huella
+  SHA-256). En iPhone usa la hoja de compartir para guardarla en Archivos o iCloud Drive.
+- "Verificar mis datos": revisa que todos los movimientos estén balanceados y sin referencias rotas.
+- Validación con Zod (versión ligera `zod/mini`).
+
+### Corregido
+
+- Ver BUGS.md: B-7 a B-11. Los valores aceptan dos cifras decimales (`1.000,52`) con coma o con
+  punto en el teclado.
+
 ## [0.1.0] · Fase 1 · Fundamentos
 
 ### Añadido

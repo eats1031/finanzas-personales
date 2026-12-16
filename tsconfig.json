@@ -25,7 +25,8 @@
       "$domain/*": ["./src/domain/*"],
       "$data/*": ["./src/data/*"],
       "$stores/*": ["./src/stores/*"],
-      "$shared/*": ["./src/shared/*"]
+      "$shared/*": ["./src/shared/*"],
+      "$backup/*": ["./src/backup/*"]
     }
   },
   "include": [

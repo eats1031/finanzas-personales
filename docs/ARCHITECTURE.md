@@ -59,8 +59,23 @@ de los módulos Cuentas/Tarjetas/Deudas y Presupuestos/Metas/Calendario/Suscripc
 | Tipografía    | SF Pro (sistema) en Apple; Inter autoalojada (solo subconjuntos latinos) en el resto |
 | Pruebas       | Vitest, fake-indexeddb, Playwright, axe-core                                         |
 
-Dependencias que se añadirán cuando su fase las necesite (no antes): Zod (validación de
-formularios y respaldos, Fase 2) y date-fns (recurrencias, Fase 4).
+| Validación | Zod, versión ligera `zod/mini` (Fase 2) |
+
+Dependencia que se añadirá cuando su fase la necesite: date-fns (recurrencias, Fase 4).
+
+Tamaño (Fase 2): 303 KB de JavaScript (98 KB comprimido), todo precargado para usarse sin conexión.
+
+## Flujo de una escritura (Fase 2)
+
+1. El formulario arma un `MovementInput` (montos en centavos).
+2. El repositorio abre **una** transacción de IndexedDB, carga cuentas y categorías y valida
+   (`validateMovement`). Si hay errores, lanza `ValidationError` con un mensaje por campo y no
+   escribe nada.
+3. Escribe la cabecera, los asientos (`buildPostings`, suman cero) y la entrada de auditoría.
+4. Las pantallas leen con `ledgerQuery` (consulta reactiva de Dexie) y se recalculan solas.
+
+Las hojas inferiores (formularios y detalles) se abren desde un estado global (`stores/ui`),
+así cualquier pantalla puede abrir "Registrar gasto" o "Editar cuenta".
 
 ## Decisiones
 

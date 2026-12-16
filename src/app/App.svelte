@@ -11,13 +11,20 @@
   import PlanningHubPage from '$features/planning/PlanningHubPage.svelte';
   import ReportsPage from '$features/reports/ReportsPage.svelte';
   import SettingsPage from '$features/settings/SettingsPage.svelte';
+  import CategoriesPage from '$features/settings/CategoriesPage.svelte';
+  import CategoryFormSheet from '$features/settings/CategoryFormSheet.svelte';
+  import AccountDetailPage from '$features/accounts/AccountDetailPage.svelte';
+  import AccountFormSheet from '$features/accounts/AccountFormSheet.svelte';
+  import AdjustBalanceSheet from '$features/accounts/AdjustBalanceSheet.svelte';
+  import MovementFormSheet from '$features/movements/MovementFormSheet.svelte';
+  import MovementDetailSheet from '$features/movements/MovementDetailSheet.svelte';
+  import { ui } from '$stores/ui.svelte';
   import ToastHost from '$ui/components/ToastHost.svelte';
   import Banner from '$ui/components/Banner.svelte';
   import Button from '$ui/components/Button.svelte';
   import { appStatus } from '$stores/app-status.svelte';
   import { PREVIEW_PHASE } from './release';
 
-  let addOpen = $state(false);
   const route = $derived(router.route);
   const preview = __APP_CHANNEL__ === 'preview';
 </script>
@@ -31,7 +38,7 @@
     <Button onclick={() => location.reload()}><RefreshCw size={18} /> Reintentar</Button>
   </main>
 {:else}
-  <Sidebar {route} onadd={() => (addOpen = true)} />
+  <Sidebar {route} onadd={() => (ui.quickAdd = true)} />
 
   <div class="shell">
     <main class="content" data-testid="page-{route.name}">
@@ -54,7 +61,7 @@
       {#if appStatus.db.state === 'loading'}
         <p class="loading" aria-live="polite">Abriendo tus datos…</p>
       {:else if route.name === 'inicio'}
-        <DashboardPage onadd={() => (addOpen = true)} />
+        <DashboardPage />
       {:else if route.name === 'movimientos'}
         <MovementsPage />
       {:else if route.name === 'cuentas'}
@@ -63,6 +70,10 @@
         <PlanningHubPage section={route.section ?? 'presupuestos'} />
       {:else if route.name === 'reportes'}
         <ReportsPage />
+      {:else if route.name === 'cuenta' && route.param}
+        {#key route.param}<AccountDetailPage id={route.param} />{/key}
+      {:else if route.name === 'ajustes' && route.section === 'categorias'}
+        <CategoriesPage />
       {:else if route.name === 'ajustes'}
         <SettingsPage />
       {:else}
@@ -78,8 +89,15 @@
     {/if}
   </div>
 
-  <TabBar {route} onadd={() => (addOpen = true)} />
-  <QuickAddSheet open={addOpen} onclose={() => (addOpen = false)} />
+  <TabBar {route} onadd={() => (ui.quickAdd = true)} />
+  {#if appStatus.db.state === 'ready'}
+    <QuickAddSheet />
+    <MovementFormSheet />
+    <MovementDetailSheet />
+    <AccountFormSheet />
+    <AdjustBalanceSheet />
+    <CategoryFormSheet />
+  {/if}
   <ToastHost />
 {/if}
 

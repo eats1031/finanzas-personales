@@ -19,18 +19,29 @@
   import IconButton from '$ui/components/IconButton.svelte';
   import InstallHint from './InstallHint.svelte';
   import { preferences } from '$stores/preferences.svelte';
-  import { summaryQuery } from '$stores/dashboard';
-  import { monthLabel, todayInBogota } from '$domain/dates/dates';
+  import { ledgerQuery } from '$stores/ledger';
+  import { appStatus } from '$stores/app-status.svelte';
+  import { ui } from '$stores/ui.svelte';
+  import { computeSummary } from '$domain/ledger/summary';
+  import { buildMovementItems } from '$domain/movements/view';
+  import { addDays, monthLabel, todayInBogota } from '$domain/dates/dates';
   import { href } from '$app/routes';
+  import MovementList from '$features/movements/MovementList.svelte';
+  import Banner from '$ui/components/Banner.svelte';
+  import Button from '$ui/components/Button.svelte';
 
-  interface Props {
-    onadd: (kind?: string) => void;
-  }
-  let { onadd }: Props = $props();
-
-  const summary = summaryQuery();
-  const label = monthLabel(todayInBogota());
-  const month = label.charAt(0).toUpperCase() + label.slice(1);
+  const ledger = ledgerQuery();
+  const summary = $derived($ledger ? computeSummary($ledger, appStatus.today) : undefined);
+  const recent = $derived($ledger ? buildMovementItems($ledger, appStatus.today).slice(0, 5) : []);
+  const label = $derived(monthLabel(appStatus.today));
+  const month = $derived(label.charAt(0).toUpperCase() + label.slice(1));
+  /** Recordatorio de respaldo: hay movimientos y no hay copia de los últimos 7 días. */
+  const needsBackup = $derived(
+    !!$ledger &&
+      $ledger.transactions.length > 0 &&
+      (!$ledger.lastBackupAt ||
+        todayInBogota(new Date($ledger.lastBackupAt)) < addDays(appStatus.today, -7)),
+  );
 </script>
 
 <PageHeader title="Inicio" subtitle={month}>
@@ -50,16 +61,29 @@
 
 <div class="stack">
   <InstallHint />
+  {#if needsBackup}
+    <Banner tone="warning" title="Haz una copia de seguridad" testid="backup-reminder">
+      {$ledger?.lastBackupAt
+        ? 'Tu última copia tiene más de 7 días.'
+        : 'Aún no tienes ninguna copia.'}
+      Tus datos solo están en este dispositivo. <a href={href('/ajustes')}>Exportar ahora</a>
+    </Banner>
+  {/if}
 
   <Card tone="mint" testid="card-balance">
     <p class="label">Saldo total</p>
-    <div data-testid="total-balance"><Money value={$summary?.totalBalance ?? 0} size="hero" /></div>
+    <div data-testid="total-balance"><Money value={summary?.totalBalance ?? 0} size="hero" /></div>
     <div class="row">
       <span class="label">Disponible</span>
-      <span data-testid="available"><Money value={$summary?.available ?? 0} size="small" /></span>
+      <span data-testid="available"><Money value={summary?.available ?? 0} size="small" /></span>
     </div>
-    {#if $summary && $summary.moneyAccountCount === 0}
-      <p class="hint">Aún no tienes cuentas. Podrás crearlas en la Fase 2.</p>
+    {#if summary && summary.moneyAccountCount === 0}
+      <div class="hint">
+        <p>Aún no tienes cuentas. Crea la primera para empezar a registrar.</p>
+        <Button size="sm" onclick={() => ui.newAccount()} data-testid="create-first-account">
+          Crear cuenta
+        </Button>
+      </div>
     {/if}
   </Card>
 
@@ -67,15 +91,15 @@
     <dl class="metrics">
       <div>
         <dt>Ingresos</dt>
-        <dd><Money value={$summary?.monthIncome ?? 0} mode="flow" size="small" /></dd>
+        <dd><Money value={summary?.monthIncome ?? 0} mode="flow" size="small" /></dd>
       </div>
       <div>
         <dt>Gastos</dt>
-        <dd><Money value={-($summary?.monthExpense ?? 0)} mode="flow" size="small" /></dd>
+        <dd><Money value={-(summary?.monthExpense ?? 0)} mode="flow" size="small" /></dd>
       </div>
       <div>
         <dt>Ahorro</dt>
-        <dd><Money value={$summary?.monthSavings ?? 0} mode="flow" size="small" /></dd>
+        <dd><Money value={summary?.monthSavings ?? 0} mode="flow" size="small" /></dd>
       </div>
     </dl>
   </Card>
@@ -84,27 +108,42 @@
     <dl class="metrics two">
       <div>
         <dt>Tarjetas de crédito</dt>
-        <dd><Money value={$summary?.cardDebt ?? 0} size="small" /></dd>
+        <dd><Money value={summary?.cardDebt ?? 0} size="small" /></dd>
       </div>
       <div>
         <dt>Préstamos y deudas</dt>
-        <dd><Money value={$summary?.loanDebt ?? 0} size="small" /></dd>
+        <dd><Money value={summary?.loanDebt ?? 0} size="small" /></dd>
       </div>
     </dl>
   </Card>
 
   <Card title="Accesos rápidos">
     <div class="quick">
-      <button type="button" onclick={() => onadd('expense')}>
+      <button type="button" onclick={() => ui.newMovement('expense')}>
         <span class="qicon neg"><ArrowDownLeft size={20} aria-hidden="true" /></span>Gasto
       </button>
-      <button type="button" onclick={() => onadd('income')}>
+      <button type="button" onclick={() => ui.newMovement('income')}>
         <span class="qicon pos"><ArrowUpRight size={20} aria-hidden="true" /></span>Ingreso
       </button>
-      <button type="button" onclick={() => onadd('transfer')}>
+      <button type="button" onclick={() => ui.newMovement('transfer')}>
         <span class="qicon info"><ArrowLeftRight size={20} aria-hidden="true" /></span>Transferir
       </button>
     </div>
+  </Card>
+
+  <Card title="Movimientos recientes" testid="recent">
+    {#snippet action()}
+      {#if recent.length}<a class="see-all" href={href('/movimientos')}>Ver todos</a>{/if}
+    {/snippet}
+    {#if recent.length}
+      <MovementList items={recent} grouped={false} />
+    {:else}
+      <EmptyState
+        icon={Receipt}
+        title="Sin movimientos"
+        text="Registra tu primer ingreso o gasto con el botón +."
+      />
+    {/if}
   </Card>
 
   <div class="grid">
@@ -132,14 +171,6 @@
         phase={5}
       />
     </Card>
-    <Card title="Movimientos recientes">
-      <EmptyState
-        icon={Receipt}
-        title="Sin movimientos"
-        text="Tus últimos ingresos, gastos y transferencias."
-        phase={2}
-      />
-    </Card>
   </div>
 </div>
 
@@ -163,26 +194,54 @@
     border-top: 1px solid color-mix(in srgb, var(--positive) 18%, transparent);
   }
   .hint {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
     margin-top: var(--space-3);
     font-size: var(--fs-caption);
     color: var(--text-2);
   }
+  .see-all {
+    font-size: var(--fs-caption);
+    font-weight: var(--fw-semibold);
+    text-decoration: none;
+  }
+  /* En el teléfono, una fila por cifra: los valores en millones no caben en tres columnas. */
   .metrics {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
     margin: 0;
   }
-  .metrics.two {
-    grid-template-columns: repeat(2, 1fr);
+  .metrics > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
   }
   .metrics dt {
-    font-size: var(--fs-caption);
+    font-size: var(--fs-secondary);
     color: var(--text-2);
-    margin-bottom: 2px;
   }
   .metrics dd {
     margin: 0;
+  }
+  @media (min-width: 720px) {
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .metrics.two {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .metrics > div {
+      flex-direction: column;
+      gap: 2px;
+    }
+    .metrics dt {
+      font-size: var(--fs-caption);
+    }
   }
   .quick {
     display: grid;

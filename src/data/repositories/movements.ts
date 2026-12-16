@@ -1,0 +1,177 @@
+/**
+ * Movimientos: registrar, editar, eliminar y ajustar saldos.
+ * Cada operación valida dentro de la misma transacción de IndexedDB en la que escribe:
+ * o se guarda la cabecera con todos sus asientos y la auditoría, o no se guarda nada.
+ */
+import { db as defaultDb, type FinanzasDB } from '../db';
+import { writeAtomically } from '../database-service';
+import { currentBalance, loadMovementContext } from './context';
+import type { Id, Transaction } from '$domain/types';
+import {
+  buildPostings,
+  isPhase2Kind,
+  movementFromLedger,
+  validateMovement,
+  MOVEMENT_KIND_LABELS,
+  type MovementInput,
+} from '$domain/operations/movements';
+import { ValidationError } from '$domain/validation/errors';
+import { formatCOP, isCents } from '$domain/money/money';
+import { todayInBogota, type ISODate } from '$domain/dates/dates';
+import { newId, nowTimestamp } from '$shared/ids';
+
+const STORES = ['transactions', 'postings', 'accounts', 'categories'] as const;
+
+/** Resumen para la auditoría. No debe fallar con datos inválidos: la validación va después. */
+function auditSummary(input: MovementInput): string {
+  const label = MOVEMENT_KIND_LABELS[input.kind] ?? 'Movimiento';
+  const amount = isCents(input.amount) ? formatCOP(input.amount) : 'valor inválido';
+  return `${label} ${amount} · ${String(input.date)}`;
+}
+
+export async function createMovement(
+  input: MovementInput,
+  db: FinanzasDB = defaultDb,
+): Promise<Id> {
+  const id = newId();
+  await writeAtomically(
+    [...STORES],
+    { action: 'create', entity: 'transaction', entityId: id, summary: auditSummary(input) },
+    async () => {
+      const ctx = await loadMovementContext(db);
+      const result = validateMovement(input, ctx);
+      if (!result.ok) throw new ValidationError(result.errors);
+      const v = result.value;
+      const now = nowTimestamp();
+      const tx: Transaction = {
+        id,
+        date: v.date,
+        kind: v.kind,
+        status: 'executed',
+        description: v.description,
+        ...(v.notes ? { notes: v.notes } : {}),
+        ...(v.paymentMethod ? { paymentMethod: v.paymentMethod } : {}),
+        createdAt: now,
+        updatedAt: now,
+      };
+      await db.transactions.add(tx);
+      await db.postings.bulkAdd(buildPostings(v, id, ctx.adjustmentCategoryId, newId));
+    },
+    db,
+  );
+  return id;
+}
+
+/** Editar reemplaza la cabecera y TODOS los asientos; saldos y estadísticas se recalculan solos. */
+export async function updateMovement(
+  id: Id,
+  input: MovementInput,
+  db: FinanzasDB = defaultDb,
+): Promise<void> {
+  await writeAtomically(
+    [...STORES],
+    { action: 'update', entity: 'transaction', entityId: id, summary: auditSummary(input) },
+    async () => {
+      const current = await db.transactions.get(id);
+      if (!current) throw new ValidationError({ form: 'El movimiento ya no existe.' });
+      if (!isPhase2Kind(current.kind)) {
+        throw new ValidationError({ form: 'Este tipo de movimiento se edita desde su módulo.' });
+      }
+      const ctx = await loadMovementContext(db);
+      const result = validateMovement(input, ctx);
+      if (!result.ok) throw new ValidationError(result.errors);
+      const v = result.value;
+      const tx: Transaction = {
+        id,
+        date: v.date,
+        kind: v.kind,
+        status: current.status,
+        description: v.description,
+        ...(v.notes ? { notes: v.notes } : {}),
+        ...(v.paymentMethod ? { paymentMethod: v.paymentMethod } : {}),
+        ...(current.recurrenceId ? { recurrenceId: current.recurrenceId } : {}),
+        createdAt: current.createdAt,
+        updatedAt: nowTimestamp(),
+      };
+      await db.postings.where('transactionId').equals(id).delete();
+      await db.transactions.put(tx);
+      await db.postings.bulkAdd(buildPostings(v, id, ctx.adjustmentCategoryId, newId));
+    },
+    db,
+  );
+}
+
+export async function deleteMovement(id: Id, db: FinanzasDB = defaultDb): Promise<void> {
+  await writeAtomically(
+    ['transactions', 'postings'],
+    { action: 'delete', entity: 'transaction', entityId: id, summary: 'Movimiento eliminado' },
+    async () => {
+      const current = await db.transactions.get(id);
+      if (!current) throw new ValidationError({ form: 'El movimiento ya no existe.' });
+      await db.postings.where('transactionId').equals(id).delete();
+      await db.transactions.delete(id);
+    },
+    db,
+  );
+}
+
+/** Datos de un movimiento guardado para editarlo o duplicarlo. */
+export async function loadMovementInput(
+  id: Id,
+  db: FinanzasDB = defaultDb,
+): Promise<MovementInput | null> {
+  const tx = await db.transactions.get(id);
+  if (!tx || !isPhase2Kind(tx.kind)) return null;
+  const postings = await db.postings.where('transactionId').equals(id).toArray();
+  return movementFromLedger(tx, postings);
+}
+
+/**
+ * Ajuste de saldo: el usuario dice cuánto hay realmente en la cuenta y se registra la diferencia
+ * como un movimiento identificable (nunca se cambia el saldo a mano).
+ */
+export async function adjustBalanceTo(
+  accountId: Id,
+  realBalance: number,
+  options: { date?: ISODate; notes?: string } = {},
+  db: FinanzasDB = defaultDb,
+): Promise<Id> {
+  const date = options.date ?? todayInBogota();
+  const balance = await currentBalance(db, accountId, date);
+  const delta = realBalance - balance;
+  if (delta === 0)
+    throw new ValidationError({ amount: 'El saldo ya es ese: no hay nada que ajustar.' });
+  return createMovement(
+    {
+      kind: 'adjustment',
+      date,
+      amount: delta,
+      description: 'Ajuste de saldo',
+      accountId,
+      ...(options.notes ? { notes: options.notes } : {}),
+    },
+    db,
+  );
+}
+
+/** Cuenta y categoría del último movimiento de un tipo, para proponerlas en el formulario. */
+export async function lastUsedFor(
+  kind: 'income' | 'expense' | 'transfer',
+  db: FinanzasDB = defaultDb,
+): Promise<{ accountId?: Id; toAccountId?: Id; categoryId?: Id }> {
+  const last = await db.transactions
+    .where('kind')
+    .equals(kind)
+    .sortBy('createdAt')
+    .then((list) => list.at(-1));
+  if (!last) return {};
+  const input = movementFromLedger(
+    last,
+    await db.postings.where('transactionId').equals(last.id).toArray(),
+  );
+  return {
+    accountId: input.accountId,
+    ...(input.toAccountId ? { toAccountId: input.toAccountId } : {}),
+    ...(input.categoryId ? { categoryId: input.categoryId } : {}),
+  };
+}

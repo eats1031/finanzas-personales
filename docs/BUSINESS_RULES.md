@@ -1,6 +1,8 @@
 # Reglas financieras
 
-Implementación: `src/domain/ledger/summary.ts` (Fase 1). Pruebas: `tests/unit/summary.test.ts`.
+Implementación: `src/domain/ledger/summary.ts` (resumen), `src/domain/operations/movements.ts`
+(asientos y validación), `src/data/repositories/*` (escrituras atómicas).
+Pruebas: `tests/unit/summary.test.ts`, `tests/unit/movements.test.ts`, `tests/integration/core.test.ts`.
 
 ## Regla de oro: doble partida
 
@@ -40,6 +42,48 @@ Reconstrucción:
 - Saldo de cuenta = saldo inicial + suma de sus asientos de transacciones ejecutadas con fecha ≤ hoy.
 - Deuda de tarjeta = compras + intereses + cargos − pagos (mismo cálculo, con signo invertido).
 - Ningún saldo se modifica directamente: se usa un ajuste identificable.
+
+## Reglas de la Fase 2
+
+### Movimientos
+
+- Valor: entero de centavos mayor que cero (en un ajuste, distinto de cero y con signo).
+  Máximo 10 billones de pesos.
+- Fecha: desde el 01/01/2000 hasta un año después de hoy, y nunca anterior a la fecha del saldo
+  inicial de la cuenta. Una fecha futura queda como **programada**: se ve en el historial pero no
+  cambia saldos ni totales hasta ese día.
+- Ingreso y gasto exigen una categoría activa de su mismo tipo. Si no hay descripción, se usa el
+  nombre de la categoría ("Transferencia" o "Ajuste de saldo" en los otros tipos).
+- Transferencia: dos cuentas activas distintas. Sin categorías, por eso nunca es ingreso ni gasto.
+- El medio de pago solo se guarda en los gastos.
+- Las tarjetas y préstamos no se usan en estos formularios (llegan en la Fase 3).
+- Editar reemplaza la cabecera y **todos** los asientos en la misma transacción; eliminar borra
+  ambos. Duplicar crea un movimiento nuevo con fecha de hoy.
+
+### Ajuste de saldo
+
+El usuario escribe el saldo real; se registra la diferencia (real − saldo en la app) como
+transacción `adjustment` contra la categoría neutral "Ajustes de saldo". Si la diferencia es
+cero, no se registra nada.
+
+### Cuentas
+
+- Nombre único entre las cuentas activas (sin distinguir mayúsculas).
+- La fecha del saldo inicial no puede ser futura ni posterior a un movimiento ya registrado.
+- **Archivar** exige saldo en cero y ningún movimiento futuro: una cuenta archivada sale de los
+  totales, así que con saldo cambiaría el total sin un movimiento que lo explique.
+- **Eliminar** solo se permite sin movimientos; si tiene historial, se archiva.
+
+### Categorías
+
+- Nombre único por tipo entre las activas. Archivar las oculta de los formularios pero el
+  historial las conserva. Eliminar solo si no tienen movimientos.
+- La categoría neutral "Ajustes de saldo" es del sistema: no se edita, archiva ni elimina.
+
+### Totales del historial
+
+Sobre la lista filtrada: ingresos y gastos ejecutados hasta hoy. Transferencias, ajustes y
+movimientos programados no entran en los totales.
 
 ## Redondeo
 

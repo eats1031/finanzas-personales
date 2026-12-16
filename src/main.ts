@@ -14,6 +14,8 @@ appStatus.standalone = isStandalone();
 appStatus.ios = isIOS();
 window.addEventListener('online', () => (appStatus.online = true));
 window.addEventListener('offline', () => (appStatus.online = false));
+document.addEventListener('visibilitychange', () => appStatus.refreshToday());
+setInterval(() => appStatus.refreshToday(), 60_000);
 
 const target = document.getElementById('app');
 if (!target) throw new Error('No se encontró el contenedor #app');

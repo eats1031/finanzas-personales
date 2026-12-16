@@ -14,7 +14,8 @@ describe('rutas por hash', () => {
     ['#/planificar', 'planificar', 'planificar', 'presupuestos'],
     ['#/planificar/suscripciones', 'planificar', 'planificar', 'suscripciones'],
     ['#/reportes', 'reportes', null, null],
-    ['#/ajustes', 'ajustes', null, null],
+    ['#/ajustes', 'ajustes', null, 'general'],
+    ['#/ajustes/categorias', 'ajustes', null, 'categorias'],
   ])('%s → %s', (hash, name, tab, section) => {
     expect(parseHash(hash)).toMatchObject({ name, tab, section });
   });
@@ -25,6 +26,18 @@ describe('rutas por hash', () => {
       expect(parseHash(hash).name).toBe('no-encontrada');
     },
   );
+
+  it('abre el detalle de una cuenta por su identificador', () => {
+    const id = '3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90';
+    expect(parseHash(`#/cuentas/cuenta/${id}`)).toMatchObject({
+      name: 'cuenta',
+      tab: 'cuentas',
+      param: id,
+    });
+    expect(parseHash('#/cuentas/cuenta').name).toBe('no-encontrada');
+    expect(parseHash('#/cuentas/cuenta/<script>').name).toBe('no-encontrada');
+    expect(parseHash(`#/cuentas/cuenta/${id}/x`).name).toBe('no-encontrada');
+  });
 
   it('construye enlaces', () => {
     expect(href('/cuentas')).toBe('#/cuentas');

@@ -68,3 +68,65 @@ a {
   white-space: nowrap;
   border: 0;
 }
+
+/* Formularios */
+.input {
+  display: block;
+  width: 100%;
+  min-height: var(--field-height);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-field);
+  background: var(--surface);
+  color: var(--text);
+  /* 16 px o más evita que Safari en iPhone haga zoom al enfocar el campo. */
+  font-size: max(16px, var(--fs-secondary));
+  appearance: none;
+  -webkit-appearance: none;
+}
+.input:focus {
+  outline: none;
+  border-color: var(--info);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--info) 20%, transparent);
+}
+.input[aria-invalid='true'] {
+  border-color: var(--negative);
+}
+select.input {
+  padding-right: var(--space-8);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-2) 50%),
+    linear-gradient(135deg, var(--text-2) 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) 50%,
+    calc(100% - 13px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+textarea.input {
+  min-height: 88px;
+  padding: var(--space-3);
+  resize: vertical;
+}
+input[type='date'].input {
+  display: flex;
+  align-items: center;
+}
+input[type='date'].input::-webkit-date-and-time-value {
+  text-align: left;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.form-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.form-error {
+  font-size: var(--fs-caption);
+  color: var(--negative);
+}
