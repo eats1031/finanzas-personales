@@ -12,14 +12,14 @@ Los datos de prueba son siempre sintéticos. Nunca se usan datos financieros rea
 
 ## Fase 6 · resultados (16/12/2026)
 
-| Suite                            | Pruebas | Resultado    | Dónde                                 |
-| -------------------------------- | ------- | ------------ | ------------------------------------- |
-| Unitarias                        | 211     | Pasan        | Entorno del asistente, Node 22        |
-| Integración (IndexedDB simulada) | 66      | Pasan        | Entorno del asistente, fake-indexeddb |
-| E2E móvil (perfil iPhone 17 Pro) | 67      | Pasan        | Entorno del asistente, Chrome 158     |
-| E2E escritorio                   | 2       | Pasan        | Entorno del asistente, Chrome 158     |
-| E2E en Chromium y WebKit         | 136     | CI_PENDIENTE | GitHub Actions                        |
-| Prueba física en iPhone          | —       | Pendiente    | La hace el dueño (lista abajo)        |
+| Suite                            | Pruebas | Resultado                                     | Dónde                                 |
+| -------------------------------- | ------- | --------------------------------------------- | ------------------------------------- |
+| Unitarias                        | 211     | Pasan                                         | Entorno del asistente, Node 22        |
+| Integración (IndexedDB simulada) | 66      | Pasan                                         | Entorno del asistente, fake-indexeddb |
+| E2E móvil (perfil iPhone 17 Pro) | 67      | Pasan                                         | Entorno del asistente, Chrome 158     |
+| E2E escritorio                   | 2       | Pasan                                         | Entorno del asistente, Chrome 158     |
+| E2E en Chromium y WebKit         | 136     | 135 pasan, 1 omitida (sin conexión en WebKit) | GitHub Actions, ejecución 49819126022 |
+| Prueba física en iPhone          | —       | Pendiente                                     | La hace el dueño (lista abajo)        |
 
 ### Criterio de cierre: exportar, borrar y restaurar sin pérdidas
 
