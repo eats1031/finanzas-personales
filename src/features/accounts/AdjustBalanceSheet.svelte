@@ -25,7 +25,10 @@
       ? accountRows($ledger, appStatus.today).find((a) => a.id === ui.adjust)
       : undefined,
   );
-  const delta = $derived(account && real !== null ? real - account.balance : null);
+  const isDebt = $derived(account?.kind === 'credit_card' || account?.kind === 'loan');
+  /** Saldo real en la convención del libro: en tarjetas y deudas, la deuda va en negativo. */
+  const realBalance = $derived(real === null ? null : isDebt ? -real : real);
+  const delta = $derived(account && realBalance !== null ? realBalance - account.balance : null);
 
   $effect(() => {
     if (!ui.adjust) return;
@@ -40,14 +43,16 @@
   async function save(event: SubmitEvent) {
     event.preventDefault();
     if (!account || saving) return;
-    if (real === null) {
-      errors = { amount: 'Escribe el saldo real de la cuenta.' };
+    if (real === null || realBalance === null) {
+      errors = {
+        amount: isDebt ? 'Escribe la deuda real.' : 'Escribe el saldo real de la cuenta.',
+      };
       return;
     }
     saving = true;
     try {
-      await adjustBalanceTo(account.id, real, notes.trim() ? { notes } : {});
-      toasts.show('success', 'Saldo ajustado.');
+      await adjustBalanceTo(account.id, realBalance, notes.trim() ? { notes } : {});
+      toasts.show('success', isDebt ? 'Deuda ajustada.' : 'Saldo ajustado.');
       ui.adjust = null;
     } catch (error) {
       if (error instanceof ValidationError) errors = error.fields;
@@ -60,7 +65,7 @@
 
 <Sheet
   open={ui.adjust !== null && !!account}
-  title="Ajustar saldo"
+  title={isDebt ? 'Ajustar deuda' : 'Ajustar saldo'}
   onclose={() => (ui.adjust = null)}
   testid="adjust-form"
 >
@@ -68,11 +73,11 @@
     {#key formKey}
       <form class="form" onsubmit={save} novalidate>
         <p class="lead">
-          Saldo en la app para <strong>{account.name}</strong>:
-          <Money value={account.balance} size="small" />
+          {isDebt ? 'Deuda' : 'Saldo'} en la app para <strong>{account.name}</strong>:
+          <Money value={isDebt ? -account.balance : account.balance} size="small" />
         </p>
         <Field
-          label="Saldo real hoy"
+          label={isDebt ? 'Deuda real hoy (según el extracto)' : 'Saldo real hoy'}
           for="adj-amount"
           error={errors.amount}
           hint="Se registrará la diferencia como un ajuste visible en el historial. No cuenta como ingreso ni gasto."
@@ -82,13 +87,16 @@
             value={real}
             onchange={(v) => (real = v)}
             size="large"
-            allowNegative
+            allowNegative={!isDebt}
             autofocus
             testid="real-balance"
           />
         </Field>
         {#if delta !== null && delta !== 0}
-          <p class="delta">Ajuste: <Money value={delta} mode="flow" size="small" /></p>
+          <p class="delta">
+            {isDebt ? 'La deuda' : 'El saldo'} cambia en:
+            <Money value={isDebt ? -delta : delta} mode="flow" size="small" />
+          </p>
         {/if}
         <Field label="Motivo" for="adj-notes" optional>
           <input

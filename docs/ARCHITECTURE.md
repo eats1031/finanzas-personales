@@ -63,7 +63,8 @@ de los módulos Cuentas/Tarjetas/Deudas y Presupuestos/Metas/Calendario/Suscripc
 
 Dependencia que se añadirá cuando su fase la necesite: date-fns (recurrencias, Fase 4).
 
-Tamaño (Fase 2): 303 KB de JavaScript (98 KB comprimido), todo precargado para usarse sin conexión.
+Tamaño: Fase 2, 303 KB de JavaScript (98 KB comprimido); Fase 3, 379 KB (116 KB comprimido). Todo
+se precarga para usarse sin conexión.
 
 ## Flujo de una escritura (Fase 2)
 
@@ -76,6 +77,11 @@ Tamaño (Fase 2): 303 KB de JavaScript (98 KB comprimido), todo precargado para 
 
 Las hojas inferiores (formularios y detalles) se abren desde un estado global (`stores/ui`),
 así cualquier pantalla puede abrir "Registrar gasto" o "Editar cuenta".
+
+Desde la Fase 3, un formulario que propone valores al abrirse espera el primer valor de la
+consulta viva (`firstValue`), porque Svelte se suscribe al leerla y Dexie responde después.
+Tarjetas, deudas y presupuestos tienen su lógica pura en `domain/cards`, `domain/debts`,
+`domain/budgets` y `domain/planning` (próximos pagos), sin acceso a la base.
 
 ## Decisiones
 

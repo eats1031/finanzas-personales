@@ -16,6 +16,11 @@
   import AccountDetailPage from '$features/accounts/AccountDetailPage.svelte';
   import AccountFormSheet from '$features/accounts/AccountFormSheet.svelte';
   import AdjustBalanceSheet from '$features/accounts/AdjustBalanceSheet.svelte';
+  import CardDetailPage from '$features/cards/CardDetailPage.svelte';
+  import CardFormSheet from '$features/cards/CardFormSheet.svelte';
+  import DebtDetailPage from '$features/debts/DebtDetailPage.svelte';
+  import DebtFormSheet from '$features/debts/DebtFormSheet.svelte';
+  import BudgetFormSheet from '$features/budgets/BudgetFormSheet.svelte';
   import MovementFormSheet from '$features/movements/MovementFormSheet.svelte';
   import MovementDetailSheet from '$features/movements/MovementDetailSheet.svelte';
   import { ui } from '$stores/ui.svelte';
@@ -72,6 +77,10 @@
         <ReportsPage />
       {:else if route.name === 'cuenta' && route.param}
         {#key route.param}<AccountDetailPage id={route.param} />{/key}
+      {:else if route.name === 'tarjeta' && route.param}
+        {#key route.param}<CardDetailPage id={route.param} />{/key}
+      {:else if route.name === 'deuda' && route.param}
+        {#key route.param}<DebtDetailPage id={route.param} />{/key}
       {:else if route.name === 'ajustes' && route.section === 'categorias'}
         <CategoriesPage />
       {:else if route.name === 'ajustes'}
@@ -97,6 +106,9 @@
     <AccountFormSheet />
     <AdjustBalanceSheet />
     <CategoryFormSheet />
+    <CardFormSheet />
+    <DebtFormSheet />
+    <BudgetFormSheet />
   {/if}
   <ToastHost />
 {/if}

@@ -54,8 +54,12 @@ export interface CardDetails {
 
 export type Frequency = 'weekly' | 'biweekly' | 'semimonthly' | 'monthly' | 'yearly' | 'custom';
 
+export type DebtType =
+  'bank_loan' | 'personal_loan' | 'third_party' | 'financed_purchase' | 'other';
+
 export interface DebtDetails {
   accountId: Id;
+  debtType: DebtType;
   creditor: string;
   principal: Cents;
   installment: Cents;
@@ -92,6 +96,8 @@ export type TransactionKind =
   | 'debt_payment'
   | 'interest'
   | 'fee'
+  | 'card_advance'
+  | 'loan_disbursement'
   | 'adjustment';
 
 export type TransactionStatus = 'executed' | 'scheduled';
@@ -104,6 +110,8 @@ export interface Transaction {
   description: string;
   notes?: string;
   paymentMethod?: string;
+  /** Abono a deuda: true si es un abono extraordinario (fuera de la cuota). */
+  extraPayment?: boolean;
   recurrenceId?: Id;
   installmentPlanId?: Id;
   createdAt: Timestamp;

@@ -3,6 +3,38 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 Versiones `0.x` = vista previa por fases; `1.0.0` = publicación oficial (Fase 8).
 
+## [0.3.0] · Fase 3 · Tarjetas, deudas y presupuestos
+
+### Añadido
+
+- Tarjetas de crédito: nombre, entidad, cupo, deuda actual al empezar, día de corte, día límite
+  de pago, últimos 4 dígitos (opcional, nunca el número completo ni el CVV), tasa E.A. y cuota de
+  manejo opcionales. Detalle con deuda, cupo disponible, porcentaje de uso, próximo corte, próxima
+  fecha de pago, cuotas por facturar e historial.
+- Compras con tarjeta a 1–48 cuotas: el gasto se registra completo el día de la compra y la deuda
+  de la tarjeta sube por el total; el plan de cuotas muestra la cuota actual, la próxima y lo que
+  falta por facturar (estimado, sin intereses).
+- Pago de tarjeta desde una cuenta (muestra la deuda actual), intereses y cuota de manejo como
+  cargos de la tarjeta, y avance en efectivo (sube la deuda, no cuenta como ingreso).
+- Deudas y préstamos: préstamo bancario, personal, deuda con un tercero, compra financiada u
+  otra. Valor inicial, saldo pendiente, cuota, frecuencia, próxima fecha, tasa y fecha estimada
+  de fin. Si el préstamo es nuevo, puede registrarse el desembolso a una cuenta (no es ingreso).
+- Abonos a deudas separando capital e intereses, con marca de abono extraordinario. El detalle
+  muestra el porcentaje pagado, capital abonado, intereses pagados e historial.
+- Presupuestos mensuales, semanales o personalizados por una o varias categorías de gasto, con
+  alertas al 50, 75, 90 y 100 %, navegación por períodos y avisos en el inicio.
+- Inicio: próximos cortes y pagos de tarjetas y cuotas de deudas (30 días), resumen de
+  presupuestos, aviso de presupuestos cerca del límite o superados y porcentaje de uso del cupo.
+- El botón + ofrece compra con tarjeta, pago de tarjeta y abono a deuda.
+
+### Corregido
+
+- B-12: la hoja del botón + seguía diciendo "vista previa de la Fase 1".
+- B-13: los formularios que se abrían por primera vez no esperaban los datos y dejaban vacía la
+  categoría propuesta (los intereses de un abono pedían elegirla) o mostraban un instante
+  "Primero registra…".
+- El README y el `package-lock.json` seguían indicando la Fase 1 y la versión 0.1.0.
+
 ## [0.2.0] · Fase 2 · Núcleo financiero
 
 ### Añadido

@@ -90,7 +90,10 @@ export async function archiveAccount(id: Id, db: FinanzasDB = defaultDb): Promis
       const balance = await currentBalance(db, id);
       if (balance !== 0) {
         throw new ValidationError({
-          form: `Para archivarla, el saldo debe ser $ 0 (hoy es ${formatCOP(balance)}). Transfiere el saldo o haz un ajuste.`,
+          form:
+            account.kind === 'credit_card' || account.kind === 'loan'
+              ? `Para archivarla, la deuda debe ser $ 0 (hoy es ${formatCOP(-balance)}).`
+              : `Para archivarla, el saldo debe ser $ 0 (hoy es ${formatCOP(balance)}). Transfiere el saldo o haz un ajuste.`,
         });
       }
       const future = await db.postings.where('accountId').equals(id).toArray();
@@ -127,15 +130,17 @@ export async function unarchiveAccount(id: Id, db: FinanzasDB = defaultDb): Prom
 /** Solo se elimina una cuenta sin movimientos; si tiene historial, se archiva. */
 export async function deleteAccount(id: Id, db: FinanzasDB = defaultDb): Promise<void> {
   await writeAtomically(
-    ['accounts', 'postings'],
+    ['accounts', 'postings', 'cardDetails', 'debtDetails'],
     { action: 'delete', entity: 'account', entityId: id, summary: 'Cuenta eliminada' },
     async () => {
       const used = await db.postings.where('accountId').equals(id).count();
       if (used > 0) {
         throw new ValidationError({
-          form: 'Esta cuenta tiene movimientos: no se puede eliminar. Puedes archivarla.',
+          form: 'Tiene movimientos: no se puede eliminar. Puedes archivarla.',
         });
       }
+      await db.cardDetails.delete(id);
+      await db.debtDetails.delete(id);
       await db.accounts.delete(id);
     },
     db,

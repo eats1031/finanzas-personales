@@ -10,6 +10,48 @@ npm run verify      # todo, en el mismo orden que la CI
 
 Los datos de prueba son siempre sintéticos. Nunca se usan datos financieros reales.
 
+## Fase 3 · resultados (15/12/2026)
+
+| Suite                            | Pruebas | Resultado                                    | Dónde                                 |
+| -------------------------------- | ------- | -------------------------------------------- | ------------------------------------- |
+| Unitarias                        | 175     | Pasan                                        | Entorno del asistente, Node 22        |
+| Integración (IndexedDB simulada) | 34      | Pasan                                        | Entorno del asistente, fake-indexeddb |
+| E2E móvil (perfil iPhone 17 Pro) | 43      | Pasan                                        | Entorno del asistente, Chrome 158     |
+| E2E escritorio                   | 2       | Pasan                                        | Entorno del asistente, Chrome 158     |
+| E2E en Chromium y WebKit         | 88      | 87 pasan, 1 omitida (sin conexión en WebKit) | GitHub Actions, ejecución 49700131155 |
+| Prueba física en iPhone          | —       | Pendiente                                    | La hace el dueño (lista abajo)        |
+
+### Casos obligatorios cubiertos en la Fase 3
+
+| #   | Caso                      | Dónde se prueba                                                                                             |
+| --- | ------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| 6   | Compra con tarjeta        | Integración + E2E `tarjetas-deudas` (a 3 cuotas: deuda, cupo disponible, uso y plan)                        |
+| 7   | Pagar la tarjeta          | Integración + E2E (la deuda vuelve a cero y la cuenta baja)                                                 |
+| 8   | Abono a deuda             | Integración + E2E (capital 400.000 + intereses 100.000: deuda −400.000, gasto 100.000)                      |
+| 9   | Crear presupuesto         | Integración + E2E                                                                                           |
+| 10  | Superar presupuesto       | Integración + E2E (efectivo + tarjeta = 115 %, estado "Superado" y aviso en el inicio)                      |
+| 20  | Ausencia de duplicaciones | Integración (compra + pago = un solo gasto; conteo de asientos) + E2E (gasto del mes 600.000, no 1.200.000) |
+
+También: compras diferidas (crear, editar, eliminar el plan), intereses, cuota de manejo y
+avance, abono extraordinario, desembolso (y desembolso inválido sin escribir nada), ajuste de la
+deuda de una tarjeta, archivo de tarjetas, que nunca se guarde un número de tarjeta completo,
+categorías usadas en presupuestos, conteos del respaldo con los nuevos datos, próximos pagos y
+accesibilidad de los formularios y detalles de tarjetas, deudas y presupuestos.
+
+### Lista de comprobación en tu iPhone (Fase 3)
+
+1. Actualiza la app (aviso "Hay una nueva versión") o ábrela de nuevo.
+2. En Cuentas › Tarjetas, crea una tarjeta de prueba con cupo, día de corte y día de pago.
+3. Registra una compra a 3 cuotas. Revisa deuda, disponible, uso y el plan de cuotas.
+4. Paga la tarjeta desde una cuenta. En Inicio, el gasto del mes debe contar la compra una sola
+   vez y el pago no debe sumar como gasto.
+5. En Cuentas › Deudas, crea una deuda y registra un abono con intereses. Revisa el saldo
+   pendiente y que solo los intereses cuenten como gasto.
+6. En Planificar, crea un presupuesto y regístrale gastos hasta pasar el 90 % y el 100 %.
+   Revisa el aviso en Inicio.
+7. Revisa "Próximos pagos" en Inicio y el modo oscuro.
+8. Usa solo datos de prueba: la Fase 3 aún es vista previa.
+
 ## Fase 2 · resultados (15/12/2026)
 
 | Suite                            | Pruebas | Resultado                                    | Dónde                                 |

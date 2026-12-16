@@ -130,7 +130,7 @@ test.describe('navegación', () => {
     const sheet = page.getByTestId('quick-add');
     await expect(sheet).toBeVisible();
     await expect(sheet.getByText('Compra con tarjeta')).toBeVisible();
-    await expect(sheet.getByTestId('quick-card_purchase')).toBeDisabled();
+    await expect(sheet.getByTestId('quick-card_purchase')).toBeEnabled();
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
     await page.getByTestId('add-button').click();

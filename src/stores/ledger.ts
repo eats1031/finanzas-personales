@@ -4,7 +4,17 @@
  */
 import { liveQuery, type Observable } from 'dexie';
 import { db as defaultDb, type FinanzasDB } from '$data/db';
-import type { Account, Category, Id, Posting, Transaction } from '$domain/types';
+import type {
+  Account,
+  Budget,
+  CardDetails,
+  Category,
+  DebtDetails,
+  Id,
+  InstallmentPlan,
+  Posting,
+  Transaction,
+} from '$domain/types';
 import { accountBalances } from '$domain/ledger/summary';
 import type { Cents } from '$domain/money/money';
 import type { ISODate } from '$domain/dates/dates';
@@ -14,16 +24,34 @@ export interface LedgerData {
   categories: Category[];
   transactions: Transaction[];
   postings: Posting[];
+  cardDetails: CardDetails[];
+  debtDetails: DebtDetails[];
+  installmentPlans: InstallmentPlan[];
+  budgets: Budget[];
   lastBackupAt: string | null;
 }
 
 export function ledgerQuery(db: FinanzasDB = defaultDb): Observable<LedgerData> {
   return liveQuery(async () => {
-    const [accounts, categories, transactions, postings, backup] = await Promise.all([
+    const [
+      accounts,
+      categories,
+      transactions,
+      postings,
+      cardDetails,
+      debtDetails,
+      installmentPlans,
+      budgets,
+      backup,
+    ] = await Promise.all([
       db.accounts.orderBy('order').toArray(),
       db.categories.orderBy('order').toArray(),
       db.transactions.toArray(),
       db.postings.toArray(),
+      db.cardDetails.toArray(),
+      db.debtDetails.toArray(),
+      db.installmentPlans.toArray(),
+      db.budgets.toArray(),
       db.meta.get('lastBackupAt'),
     ]);
     return {
@@ -31,6 +59,10 @@ export function ledgerQuery(db: FinanzasDB = defaultDb): Observable<LedgerData> 
       categories,
       transactions,
       postings,
+      cardDetails,
+      debtDetails,
+      installmentPlans,
+      budgets,
       lastBackupAt: typeof backup?.value === 'string' ? backup.value : null,
     };
   });
@@ -52,4 +84,27 @@ export function accountRows(data: LedgerData, today: ISODate): AccountRow[] {
     balance: balances.get(a.id) ?? 0,
     movementCount: counts.get(a.id) ?? 0,
   }));
+}
+
+/**
+ * Primer valor disponible de una consulta viva. Svelte 5 se suscribe a `$store` la primera vez
+ * que se lee, y liveQuery responde de forma asíncrona: un formulario que prepara valores por
+ * defecto al abrirse debe esperar los datos en lugar de leer `undefined`.
+ */
+export function firstValue<T>(query: Observable<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    let done = false;
+    const subscription = query.subscribe({
+      next: (value) => {
+        if (done) return;
+        done = true;
+        resolve(value);
+        queueMicrotask(() => subscription.unsubscribe());
+      },
+      error: (error: unknown) => {
+        done = true;
+        reject(error instanceof Error ? error : new Error(String(error)));
+      },
+    });
+  });
 }

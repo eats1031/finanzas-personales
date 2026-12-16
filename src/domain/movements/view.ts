@@ -3,6 +3,7 @@
  * Todo se calcula desde los asientos guardados (nada se inventa).
  */
 import type { Account, Category, Id, Posting, Transaction } from '../types';
+import { TWO_ACCOUNT_KINDS, isMovementKind } from '../operations/movements';
 import type { Cents } from '../money/money';
 import type { ISODate } from '../dates/dates';
 import { addDays, monthRange } from '../dates/dates';
@@ -21,9 +22,19 @@ export interface MovementItem {
   accountName: string;
   toAccountId?: Id;
   toAccountName?: string;
+  /** Lo que entró al destino (en un abono a deuda: el capital, sin intereses). */
+  toAmount?: Cents;
   categoryId?: Id;
   categoryName?: string;
   paymentMethod?: string;
+  /** Parte del movimiento que es ingreso (asientos en categorías de ingreso). */
+  incomeEffect: Cents;
+  /** Parte del movimiento que es gasto (asientos en categorías de gasto): gastos, compras con
+   *  tarjeta, intereses y cargos, intereses de un abono. Pagos y transferencias: 0. */
+  expenseEffect: Cents;
+  /** Abono a deuda: intereses incluidos. */
+  interest?: Cents;
+  extraPayment?: boolean;
   /** Fecha futura: todavía no afecta los saldos. */
   pending: boolean;
   status: Transaction['status'];
@@ -41,6 +52,7 @@ export function buildMovementItems(
 ): MovementItem[] {
   const accountName = new Map(data.accounts.map((a) => [a.id, a.name]));
   const categoryName = new Map(data.categories.map((c) => [c.id, c.name]));
+  const categoryType = new Map(data.categories.map((c) => [c.id, c.type]));
   const byTx = new Map<Id, Posting[]>();
   for (const p of data.postings) {
     const list = byTx.get(p.transactionId);
@@ -56,17 +68,29 @@ export function buildMovementItems(
     let amount: Cents;
     let accountId: Id;
     let toAccountId: Id | undefined;
+    let toAmount: Cents | undefined;
 
-    if (tx.kind === 'transfer') {
+    if (isMovementKind(tx.kind) && TWO_ACCOUNT_KINDS.has(tx.kind)) {
+      // Origen → destino. El valor es lo que salió del origen (en un abono: capital + intereses).
       const from = accountLines.find((p) => p.amount < 0);
       const to = accountLines.find((p) => p.amount > 0);
-      amount = to?.amount ?? 0;
+      amount = tx.kind === 'transfer' ? (to?.amount ?? 0) : -(from?.amount ?? 0);
       accountId = from?.accountId ?? '';
       toAccountId = to?.accountId;
+      toAmount = to?.amount;
     } else {
       const main = accountLines[0];
       amount = main?.amount ?? 0;
       accountId = main?.accountId ?? '';
+    }
+
+    let incomeEffect = 0;
+    let expenseEffect = 0;
+    for (const p of lines) {
+      if (!p.categoryId) continue;
+      const type = categoryType.get(p.categoryId);
+      if (type === 'income') incomeEffect -= p.amount;
+      else if (type === 'expense') expenseEffect += p.amount;
     }
 
     items.push({
@@ -80,12 +104,20 @@ export function buildMovementItems(
       accountId,
       accountName: accountName.get(accountId) ?? 'Cuenta eliminada',
       ...(toAccountId
-        ? { toAccountId, toAccountName: accountName.get(toAccountId) ?? 'Cuenta eliminada' }
+        ? {
+            toAccountId,
+            toAccountName: accountName.get(toAccountId) ?? 'Cuenta eliminada',
+            ...(toAmount !== undefined ? { toAmount } : {}),
+          }
         : {}),
       ...(category?.categoryId
         ? { categoryId: category.categoryId, categoryName: categoryName.get(category.categoryId) }
         : {}),
       ...(tx.paymentMethod ? { paymentMethod: tx.paymentMethod } : {}),
+      incomeEffect,
+      expenseEffect,
+      ...(tx.kind === 'debt_payment' && category ? { interest: category.amount } : {}),
+      ...(tx.extraPayment ? { extraPayment: true } : {}),
       pending: tx.status !== 'executed' || tx.date > today,
       status: tx.status,
       createdAt: tx.createdAt,
@@ -174,14 +206,18 @@ export interface MovementTotals {
   count: number;
 }
 
-/** Totales de una lista ya filtrada. Transferencias y ajustes no son ingreso ni gasto. */
+/**
+ * Totales de una lista ya filtrada, desde los asientos en categorías: una compra con tarjeta es
+ * gasto una sola vez; pagos de tarjeta, transferencias, avances, desembolsos y ajustes no son
+ * ingreso ni gasto; de un abono a deuda solo los intereses son gasto.
+ */
 export function totalsOf(items: readonly MovementItem[]): MovementTotals {
   let income = 0;
   let expense = 0;
   for (const m of items) {
     if (m.pending) continue;
-    if (m.kind === 'income') income += m.amount;
-    else if (m.kind === 'expense') expense += -m.amount;
+    income += m.incomeEffect;
+    expense += m.expenseEffect;
   }
   return { income, expense, net: income - expense, count: items.length };
 }

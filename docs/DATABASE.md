@@ -58,6 +58,31 @@ Rendimientos, Otros ingresos), 14 de gasto y 1 neutral. Todas personalizables de
 
 Sin cambios de esquema: la Fase 2 sigue en la **v1**.
 
+## Valores usados desde la Fase 3
+
+- Nuevos `transactions.kind`: `card_purchase`, `card_payment`, `card_interest`, `card_fee`,
+  `card_advance`, `debt_payment` y `loan_disbursement`. Cada uno guarda asientos que suman cero:
+
+  | Tipo               | Asientos                                                            |
+  | ------------------ | ------------------------------------------------------------------- |
+  | Compra con tarjeta | tarjeta −valor · categoría de gasto +valor                          |
+  | Intereses / manejo | tarjeta −valor · categoría de gasto +valor                          |
+  | Avance             | tarjeta −valor · cuenta +valor                                      |
+  | Pago de tarjeta    | cuenta −valor · tarjeta +valor (sin categoría: no es gasto)         |
+  | Abono a deuda      | cuenta −(capital+intereses) · deuda +capital · categoría +intereses |
+  | Desembolso         | deuda −valor · cuenta +valor (no es ingreso)                        |
+
+- `transactions.extraPayment` (opcional): abono extraordinario.
+- `cardDetails`: cupo, día de corte, día límite, últimos 4 dígitos opcionales, tasa en puntos
+  básicos y cuota de manejo. La deuda inicial es el saldo inicial negativo de la cuenta tarjeta.
+- `debtDetails`: `debtType`, acreedor, valor inicial, cuota, frecuencia, próxima fecha, tasa y
+  fecha estimada de fin. El saldo pendiente es el saldo de la cuenta de la deuda (negativo).
+- `installmentPlans`: una por compra a más de una cuota, con el calendario de cuotas por corte.
+  Se regenera al editar la compra y se borra con ella.
+- `budgets`: período (`monthly`, `weekly`, `custom`), valor, categorías y umbrales de alerta.
+
+Sin cambios de esquema: la Fase 3 sigue en la **v1** (los almacenes ya existían desde la Fase 1).
+
 ## Formato del archivo de respaldo (v1)
 
 ```json

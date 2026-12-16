@@ -1,11 +1,10 @@
 <script lang="ts">
-  import { CreditCard, HandCoins } from '@lucide/svelte';
-  import Card from '$ui/components/Card.svelte';
-  import EmptyState from '$ui/components/EmptyState.svelte';
   import PageHeader from '$ui/components/PageHeader.svelte';
   import SegmentedControl from '$ui/components/SegmentedControl.svelte';
   import { href } from '$app/routes';
   import AccountsList from './AccountsList.svelte';
+  import CardsList from '$features/cards/CardsList.svelte';
+  import DebtsList from '$features/debts/DebtsList.svelte';
 
   let { section }: { section: string } = $props();
 
@@ -22,24 +21,10 @@
 <div class="content">
   {#if section === 'cuentas'}
     <AccountsList />
+  {:else if section === 'tarjetas'}
+    <CardsList />
   {:else}
-    <Card>
-      {#if section === 'tarjetas'}
-        <EmptyState
-          icon={CreditCard}
-          title="Sin tarjetas de crédito"
-          text="Cupo total, utilizado y disponible, fechas de corte y de pago, compras diferidas y pagos."
-          phase={3}
-        />
-      {:else if section === 'deudas'}
-        <EmptyState
-          icon={HandCoins}
-          title="Sin deudas ni préstamos"
-          text="Saldo pendiente, cuotas, abonos extraordinarios y progreso de reducción."
-          phase={3}
-        />
-      {/if}
-    </Card>
+    <DebtsList />
   {/if}
 </div>
 
