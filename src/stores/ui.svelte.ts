@@ -23,6 +23,9 @@ class UIStore {
   recurrence = $state<{ id?: Id } | null>(null);
   subscription = $state<{ id?: Id } | null>(null);
   occurrence = $state<{ recurrenceId: Id; date: string } | null>(null);
+  /** Fase 6: hojas de restaurar una copia y de borrar todos los datos. */
+  restore = $state(false);
+  resetData = $state(false);
   /** Fase 5: filtros con los que se abre Movimientos desde un reporte (se consumen una vez). */
   movementPreset = $state<{
     start: string;
@@ -46,6 +49,8 @@ class UIStore {
     this.recurrence = null;
     this.subscription = null;
     this.occurrence = null;
+    this.restore = false;
+    this.resetData = false;
   }
 
   newMovement(kind: CreatableKind, preset: { accountId?: Id; toAccountId?: Id } | Id = {}) {

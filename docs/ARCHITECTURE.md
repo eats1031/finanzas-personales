@@ -64,8 +64,9 @@ de los módulos Cuentas/Tarjetas/Deudas y Presupuestos/Metas/Calendario/Suscripc
 Dependencias previstas y descartadas: date-fns (no hizo falta en la Fase 4; las fechas usan `domain/dates`).
 
 Tamaño: Fase 2, 303 KB de JavaScript (98 KB comprimido); Fase 3, 379 KB (116 KB comprimido);
-Fase 4, 462 KB (135 KB comprimido); Fase 5, 495 KB (146 KB comprimido). Todo se precarga para
-usarse sin conexión. En la Fase 7 se evaluará dividir el código por pantallas.
+Fase 4, 462 KB (135 KB comprimido); Fase 5, 495 KB (146 KB comprimido); Fase 6, 495 KB
+(147 KB) más dos partes que se cargan al abrirlas: Reportes (22 KB) y Restaurar (9 KB). Todo
+se precarga para usarse sin conexión (hay una prueba que abre ambas sin red).
 
 ## Flujo de una escritura (Fase 2)
 
@@ -111,3 +112,12 @@ claro y oscuro; los nombres y valores siempre van en texto al lado del color.
   seguras (`env(safe-area-inset-*)`, `viewport-fit=cover`) y `100dvh`.
 - **Errores de base de datos** traducidos a mensajes en español con pantalla de reintento.
 - **Esquema más nuevo** detectado al abrir: una app vieja en caché no escribe sobre él.
+
+## Copias de seguridad (Fase 6)
+
+`src/backup/`: `export.ts` (copia y huella), `crypto.ts` (cifrado opcional con Web Crypto),
+`validate.ts` (lectura y validación completa, sin escribir), `migrate.ts` (copias de versiones
+anteriores), `restore.ts` (reemplazo atómico, deshacer y borrar todo) y `download.ts`
+(entrega del archivo). La interfaz está en `features/settings` (`BackupCard`, `RestoreSheet`,
+`ResetDataSheet`). Los datos de una copia nunca pasan por el estado reactivo de Svelte con proxy
+(`$state.raw`), porque IndexedDB no puede guardar proxies (B-16).

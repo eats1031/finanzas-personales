@@ -9,7 +9,6 @@
   import QuickAddSheet from '$features/movements/QuickAddSheet.svelte';
   import AccountsHubPage from '$features/accounts/AccountsHubPage.svelte';
   import PlanningHubPage from '$features/planning/PlanningHubPage.svelte';
-  import ReportsPage from '$features/reports/ReportsPage.svelte';
   import SettingsPage from '$features/settings/SettingsPage.svelte';
   import CategoriesPage from '$features/settings/CategoriesPage.svelte';
   import CategoryFormSheet from '$features/settings/CategoryFormSheet.svelte';
@@ -27,6 +26,7 @@
   import RecurrenceFormSheet from '$features/recurrences/RecurrenceFormSheet.svelte';
   import ConfirmOccurrenceSheet from '$features/recurrences/ConfirmOccurrenceSheet.svelte';
   import SubscriptionFormSheet from '$features/subscriptions/SubscriptionFormSheet.svelte';
+  import ResetDataSheet from '$features/settings/ResetDataSheet.svelte';
   import { processAutoRecurrences } from '$data/repositories/recurrences';
   import { toasts } from '$stores/toasts.svelte';
   import MovementFormSheet from '$features/movements/MovementFormSheet.svelte';
@@ -106,7 +106,11 @@
       {:else if route.name === 'planificar'}
         <PlanningHubPage section={route.section ?? 'presupuestos'} />
       {:else if route.name === 'reportes'}
-        <ReportsPage />
+        <!-- Se carga aparte (Fase 6): el archivo principal queda más liviano. Funciona sin
+             conexión porque el Service Worker precarga todos los archivos. -->
+        {#await import('$features/reports/ReportsPage.svelte') then { default: ReportsPage }}
+          <ReportsPage />
+        {/await}
       {:else if route.name === 'cuenta' && route.param}
         {#key route.param}<AccountDetailPage id={route.param} />{/key}
       {:else if route.name === 'tarjeta' && route.param}
@@ -148,6 +152,12 @@
     <RecurrenceFormSheet />
     <ConfirmOccurrenceSheet />
     <SubscriptionFormSheet />
+    {#if ui.restore}
+      {#await import('$features/settings/RestoreSheet.svelte') then { default: RestoreSheet }}
+        <RestoreSheet />
+      {/await}
+    {/if}
+    <ResetDataSheet />
   {/if}
   <ToastHost />
 {/if}

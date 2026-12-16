@@ -4,10 +4,10 @@ Aplicación web progresiva (PWA) de finanzas personales, pensada primero para iP
 usable desde el computador. Funciona sin conexión y **sin servidor**: todos los datos se guardan
 solo en el dispositivo, en IndexedDB.
 
-> **Estado:** vista previa · Fase 5. Ya permite cuentas, ingresos, gastos, transferencias,
-> tarjetas de crédito, deudas, presupuestos, metas de ahorro, movimientos programados,
-> suscripciones, calendario, reportes con gráficos, exportar a CSV y exportar una copia. Falta la
-> restauración de copias (Fase 6). No registres datos reales hasta la versión oficial. Ver [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Estado:** vista previa · Fase 6. Ya tiene todos los módulos: cuentas, movimientos, tarjetas,
+> deudas, presupuestos, metas, programados, suscripciones, calendario, reportes, CSV y copias de
+> seguridad (exportar, cifrar, restaurar y deshacer). Faltan las pruebas integrales (Fase 7) y la
+> versión oficial (Fase 8). No registres datos reales hasta entonces. Ver [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Qué hace (cuando esté completa)
 
@@ -22,6 +22,16 @@ Configurada para Colombia: pesos (COP), `DD/MM/AAAA`, zona America/Bogota.
 - El repositorio solo contiene código. Un control de CI impide subir archivos de respaldo.
 - La app no hace peticiones a terceros (ni fuentes, ni analítica).
 - IndexedDB no está cifrado por sí solo: quien tenga tu dispositivo desbloqueado puede abrir la app.
+- Las copias pueden ir cifradas con contraseña (AES-256). Si olvidas la contraseña, esa copia no
+  se puede abrir.
+
+## Cambiar de teléfono
+
+1. En el teléfono viejo: **Ajustes › Copias de seguridad › Exportar** (con contraseña si la vas a
+   guardar en la nube). Guarda el archivo en iCloud Drive o envíalo por AirDrop.
+2. En el nuevo: abre la URL en Safari, agrégala a la pantalla de inicio y ábrela.
+3. Toca **Restaurar una copia**, elige el archivo y confirma. Los datos no se sincronizan solos
+   entre dispositivos: cada copia es una foto del momento en que se exportó.
 
 ## Uso en iPhone
 

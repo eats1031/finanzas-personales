@@ -184,6 +184,19 @@
         <Button size="sm" onclick={() => ui.newAccount()} data-testid="create-first-account">
           Crear cuenta
         </Button>
+        {#if ($ledger?.transactions.length ?? 0) === 0}
+          <p class="from-phone">
+            ¿Vienes de otro teléfono?
+            <button
+              type="button"
+              class="link"
+              onclick={() => (ui.restore = true)}
+              data-testid="first-run-restore"
+            >
+              Restaurar una copia
+            </button>
+          </p>
+        {/if}
       </div>
     {/if}
   </Card>
@@ -383,6 +396,7 @@
   .hint {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--space-3);
     margin-top: var(--space-3);
@@ -400,6 +414,21 @@
     margin-top: var(--space-2);
     font-size: var(--fs-caption);
     color: var(--text-2);
+  }
+  .from-phone {
+    width: 100%;
+    font-size: var(--fs-caption);
+    color: var(--text-2);
+  }
+  .link {
+    border: 0;
+    background: none;
+    padding: var(--space-2) var(--space-1);
+    color: var(--info);
+    font: inherit;
+    font-weight: var(--fw-semibold);
+    text-decoration: underline;
+    cursor: pointer;
   }
   .spend {
     margin-top: var(--space-2);

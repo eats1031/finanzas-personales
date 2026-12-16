@@ -124,6 +124,39 @@ registros ordenados por id. Permite detectar un archivo dañado o editado (se ve
 restaurar, Fase 6). Nombre del archivo: `finanzas-respaldo-AAAA-MM-DD.json` (el `.gitignore` y
 la CI impiden subirlo al repositorio).
 
+### Copia cifrada (Fase 6)
+
+```json
+{
+  "format": "finanzas-personales.respaldo-cifrado",
+  "formatVersion": 1,
+  "exportedAt": "2026-12-16T14:00:00.000Z",
+  "kdf": {
+    "name": "PBKDF2",
+    "hash": "SHA-256",
+    "iterations": 600000,
+    "salt": "<base64, 16 bytes>"
+  },
+  "cipher": { "name": "AES-GCM", "iv": "<base64, 12 bytes>" },
+  "data": "<base64: la copia normal en JSON, cifrada>"
+}
+```
+
+Nombre: `finanzas-respaldo-AAAA-MM-DD.cifrado.json`. Solo `exportedAt` va sin cifrar (para
+mostrar la fecha antes de pedir la contraseña).
+
+### Restaurar (Fase 6)
+
+- Se restauran todos los almacenes de la copia excepto `meta`: de este teléfono se conservan
+  `installId` y `createdAt`; `lastBackupAt` toma la fecha de la copia y se agrega `restoredAt`.
+- El historial de cambios (`auditLog`) de la copia se conserva y se le suma una entrada
+  `restore`.
+- Antes de reemplazar, la copia de lo que había se guarda en una base aparte,
+  `finanzas-personales-deshacer` (un solo registro, el último). No se incluye en las
+  exportaciones y se borra al deshacer o al borrar todos los datos.
+- Copias de una versión de esquema anterior pasan por `src/backup/migrate.ts` (un paso puro por
+  versión); hoy no hay pasos porque solo existe la v1.
+
 ## Datos que nunca se guardan
 
 Credenciales bancarias, números completos de tarjeta, CVV. De una tarjeta solo se admiten los

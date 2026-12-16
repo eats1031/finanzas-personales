@@ -53,6 +53,13 @@ test('funciona sin conexión después de la primera visita', async ({
   await expect(page.getByText('Sin conexión: la app sigue funcionando')).toBeVisible();
   await page.getByTestId('tab-cuentas').click();
   await expect(page.getByTestId('page-cuentas')).toBeVisible();
+  // Partes que se cargan aparte (Fase 6): también deben abrir sin conexión.
+  await page.goto('./#/reportes');
+  await expect(page.getByTestId('page-reportes')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Reportes' })).toBeVisible();
+  await page.goto('./#/ajustes');
+  await page.getByTestId('open-restore').click();
+  await expect(page.getByTestId('restore-file')).toBeAttached();
   await context.setOffline(false);
 });
 

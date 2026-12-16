@@ -207,6 +207,6 @@ export interface AuditEntry {
 }
 
 export interface MetaEntry {
-  key: 'schemaVersion' | 'installId' | 'createdAt' | 'lastBackupAt';
+  key: 'schemaVersion' | 'installId' | 'createdAt' | 'lastBackupAt' | 'restoredAt';
   value: string | number | null;
 }

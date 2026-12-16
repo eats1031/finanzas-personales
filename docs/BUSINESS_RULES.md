@@ -213,6 +213,30 @@ movimientos programados no entran en los totales.
   decimal, fechas DD/MM/AAAA y BOM UTF-8. Un texto que empieza por = + - @ se antepone con un
   apóstrofo para que la hoja de cálculo no lo ejecute como fórmula.
 
+## Reglas de la Fase 6 (copias de seguridad)
+
+- Exportar incluye todos los datos y las preferencias de apariencia. Con contraseña, el archivo
+  va cifrado (AES-256-GCM, PBKDF2-SHA-256 con 600 000 iteraciones y sal aleatoria). Mínimo 8
+  caracteres; se pide dos veces. **Si se olvida, la copia no se puede abrir.**
+- Restaurar **reemplaza** todo lo del teléfono (no combina). Antes se valida todo y se muestra
+  lo que trae; nada se escribe hasta confirmar con la casilla "Entiendo…".
+- Se rechaza: un archivo que no es de esta app, de una versión más nueva, con huella que no
+  coincide (dañado o editado), con registros inválidos o repetidos, movimientos que no suman
+  cero o referencias rotas. Los avisos (por ejemplo, un presupuesto con una categoría que ya no
+  existe) se muestran pero no bloquean.
+- El reemplazo es todo o nada. Después se comprueba que los conteos coincidan con la copia y
+  que la verificación de datos pase.
+- Restaurar la misma copia varias veces deja exactamente los mismos datos (sin duplicados).
+- Antes de restaurar se guarda una copia automática de lo que había; "Deshacer la restauración"
+  vuelve a esos datos. Solo se guarda la última.
+- Tras restaurar, la fecha de última copia es la de la copia usada.
+- Borrar todos los datos exige escribir BORRAR, deja la app como recién instalada (categorías
+  por defecto) y elimina también la copia para deshacer. Las preferencias de apariencia se
+  conservan.
+- Cambiar de teléfono: exportar en el viejo → guardar en iCloud Drive o enviar por AirDrop →
+  instalar la app en el nuevo desde Safari → "Restaurar una copia". No hay sincronización
+  automática entre dispositivos.
+
 ## Redondeo
 
 - Reparto en cuotas: partes iguales; el residuo va a la última cuota (la suma es exacta).

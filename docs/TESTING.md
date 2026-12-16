@@ -10,6 +10,46 @@ npm run verify      # todo, en el mismo orden que la CI
 
 Los datos de prueba son siempre sintéticos. Nunca se usan datos financieros reales.
 
+## Fase 6 · resultados (16/12/2026)
+
+| Suite                            | Pruebas | Resultado    | Dónde                                 |
+| -------------------------------- | ------- | ------------ | ------------------------------------- |
+| Unitarias                        | 211     | Pasan        | Entorno del asistente, Node 22        |
+| Integración (IndexedDB simulada) | 66      | Pasan        | Entorno del asistente, fake-indexeddb |
+| E2E móvil (perfil iPhone 17 Pro) | 67      | Pasan        | Entorno del asistente, Chrome 158     |
+| E2E escritorio                   | 2       | Pasan        | Entorno del asistente, Chrome 158     |
+| E2E en Chromium y WebKit         | 136     | CI_PENDIENTE | GitHub Actions                        |
+| Prueba física en iPhone          | —       | Pendiente    | La hace el dueño (lista abajo)        |
+
+### Criterio de cierre: exportar, borrar y restaurar sin pérdidas
+
+| #   | Caso                  | Dónde se prueba                                                                                             |
+| --- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| 17  | Exportar              | Integración + E2E (archivo descargado, normal y cifrado)                                                    |
+| 18  | Restaurar             | Integración (otro teléfono y el mismo tras borrar) + E2E (desde el inicio vacío y desde Ajustes)            |
+| 19  | Saldos tras restaurar | Integración: todos los almacenes idénticos y el resumen igual al original; E2E: saldo igual y tras recargar |
+| 20  | Sin duplicaciones     | Integración y E2E: restaurar dos veces la misma copia deja los mismos conteos                               |
+
+También: copia cifrada (contraseña correcta e incorrecta, archivo alterado, sal y vector
+distintos en cada copia, parámetros AES-GCM y PBKDF2 600 000), validación (no es JSON, otra
+app, huella, versión más nueva, sección faltante, valor no entero, repetidos, partida doble,
+referencias), atomicidad (una escritura que falla a la mitad no cambia nada), deshacer,
+borrar todo, tildes y comillas intactas, apertura sin conexión de las partes que se cargan
+aparte y accesibilidad de exportar protegida, restaurar y borrar.
+
+### Lista de comprobación en tu iPhone (Fase 6)
+
+1. Actualiza la app y registra algunos datos de prueba.
+2. Ajustes › Copias de seguridad: exporta una copia normal y otra "Proteger con contraseña".
+   Guárdalas en Archivos o iCloud Drive.
+3. "Restaurar desde un archivo": elige la copia protegida, prueba una contraseña incorrecta y
+   luego la correcta. Revisa la vista previa y restaura.
+4. Comprueba saldos y movimientos. Luego "Deshacer la restauración".
+5. "Borrar todos los datos": exporta antes, escribe BORRAR y confirma. En el inicio vacío, toca
+   "Restaurar una copia" y restaura la copia normal.
+6. Si tienes otro iPhone o iPad: instala la app ahí y restaura la copia (migración real).
+7. Usa solo datos de prueba: la Fase 6 aún es vista previa.
+
 ## Fase 5 · resultados (16/12/2026)
 
 | Suite                            | Pruebas | Resultado                                     | Dónde                                 |

@@ -3,6 +3,35 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 Versiones `0.x` = vista previa por fases; `1.0.0` = publicación oficial (Fase 8).
 
+## [0.6.0] · Fase 6 · Copias de seguridad y migración
+
+### Añadido
+
+- Restaurar desde un archivo (Ajustes › Copias de seguridad, o "Restaurar una copia" al abrir la
+  app vacía): se valida el archivo, se muestra lo que trae (fecha, versión, cuentas,
+  movimientos, rango de fechas, saldo y deudas) y solo se escribe tras confirmar.
+- Validación: formato, versión (una copia de una versión más nueva se rechaza), huella SHA-256
+  (un archivo editado se rechaza), forma de cada registro, registros repetidos, partida doble y
+  referencias entre cuentas, categorías, movimientos, programados, suscripciones y metas.
+- La restauración reemplaza todo en una sola transacción: si algo falla, los datos quedan como
+  estaban. Después se verifica que los conteos coincidan y que los datos sean consistentes.
+- Copia automática previa y "Deshacer la restauración".
+- Copias protegidas con contraseña (opcional): AES-256-GCM con clave PBKDF2-SHA-256 de 600 000
+  iteraciones, sin librerías. Aviso de que la contraseña no se puede recuperar.
+- Borrar todos los datos del teléfono, con confirmación escrita y opción de exportar antes.
+- Guía para cambiar de teléfono en Ajustes y en el README.
+- Marco de migración de copias de versiones anteriores (hoy solo existe la v1).
+
+### Cambiado
+
+- Reportes y la hoja de restaurar se cargan aparte: el archivo principal pasa de 522 KB a 495 KB.
+  Siguen funcionando sin conexión.
+
+### Corregido
+
+- B-16: restaurar fallaba en el navegador ("No se pudo restaurar") porque los datos de la copia
+  quedaban envueltos en el estado reactivo de Svelte y IndexedDB no puede guardarlos.
+
 ## [0.5.0] · Fase 5 · Estadísticas y reportes
 
 ### Añadido
