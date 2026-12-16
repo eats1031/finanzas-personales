@@ -12,14 +12,14 @@ Los datos de prueba son siempre sintéticos. Nunca se usan datos financieros rea
 
 ## Fase 4 · resultados (16/12/2026)
 
-| Suite                            | Pruebas | Resultado    | Dónde                                 |
-| -------------------------------- | ------- | ------------ | ------------------------------------- |
-| Unitarias                        | 193     | Pasan        | Entorno del asistente, Node 22        |
-| Integración (IndexedDB simulada) | 48      | Pasan        | Entorno del asistente, fake-indexeddb |
-| E2E móvil (perfil iPhone 17 Pro) | 56      | Pasan        | Entorno del asistente, Chrome 158     |
-| E2E escritorio                   | 2       | Pasan        | Entorno del asistente, Chrome 158     |
-| E2E en Chromium y WebKit         | 116     | CI_PENDIENTE | GitHub Actions                        |
-| Prueba física en iPhone          | —       | Pendiente    | La hace el dueño (lista abajo)        |
+| Suite                            | Pruebas | Resultado                                     | Dónde                                 |
+| -------------------------------- | ------- | --------------------------------------------- | ------------------------------------- |
+| Unitarias                        | 193     | Pasan                                         | Entorno del asistente, Node 22        |
+| Integración (IndexedDB simulada) | 48      | Pasan                                         | Entorno del asistente, fake-indexeddb |
+| E2E móvil (perfil iPhone 17 Pro) | 56      | Pasan                                         | Entorno del asistente, Chrome 158     |
+| E2E escritorio                   | 2       | Pasan                                         | Entorno del asistente, Chrome 158     |
+| E2E en Chromium y WebKit         | 114     | 113 pasan, 1 omitida (sin conexión en WebKit) | GitHub Actions, ejecución 49706132230 |
+| Prueba física en iPhone          | —       | Pendiente                                     | La hace el dueño (lista abajo)        |
 
 ### Casos obligatorios cubiertos en la Fase 4
 
