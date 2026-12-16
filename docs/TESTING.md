@@ -12,14 +12,14 @@ Los datos de prueba son siempre sintéticos. Nunca se usan datos financieros rea
 
 ## Fase 7 · resultados (16/12/2026)
 
-| Suite                            | Pruebas | Resultado    | Dónde                                 |
-| -------------------------------- | ------- | ------------ | ------------------------------------- |
-| Unitarias                        | 211     | Pasan        | Entorno del asistente, Node 22        |
-| Integración (IndexedDB simulada) | 67      | Pasan        | Entorno del asistente, fake-indexeddb |
-| E2E móvil (perfil iPhone 17 Pro) | 76      | Pasan        | Entorno del asistente, Chrome 158     |
-| E2E escritorio                   | 2       | Pasan        | Entorno del asistente, Chrome 158     |
-| E2E en Chromium y WebKit         | 154     | CI_PENDIENTE | GitHub Actions                        |
-| Prueba física en iPhone          | —       | Pendiente    | La hace el dueño (lista abajo)        |
+| Suite                            | Pruebas | Resultado                                     | Dónde                                 |
+| -------------------------------- | ------- | --------------------------------------------- | ------------------------------------- |
+| Unitarias                        | 211     | Pasan                                         | Entorno del asistente, Node 22        |
+| Integración (IndexedDB simulada) | 67      | Pasan                                         | Entorno del asistente, fake-indexeddb |
+| E2E móvil (perfil iPhone 17 Pro) | 76      | Pasan                                         | Entorno del asistente, Chrome 158     |
+| E2E escritorio                   | 2       | Pasan                                         | Entorno del asistente, Chrome 158     |
+| E2E en Chromium y WebKit         | 154     | 153 pasan, 1 omitida (sin conexión en WebKit) | GitHub Actions, ejecución 49833770620 |
+| Prueba física en iPhone          | —       | Pendiente                                     | La hace el dueño (lista abajo)        |
 
 ### Los 20 casos obligatorios
 
@@ -52,6 +52,10 @@ pruebas propias:
 | "Mostrar más"                             | 0,4 s                                             |
 | Reportes del año                          | 0,3 s                                             |
 | Guardar un gasto hasta ver el saldo nuevo | 0,2–1,1 s                                         |
+
+En WebKit (motor de Safari) en GitHub Actions, la misma prueba midió: validar 0,3 s, restaurar
+4,3 s, abrir el inicio 0,4 s, historial "Todo" 0,8 s, "Mostrar más" 0,5 s, reportes del año
+0,6 s y guardar un gasto hasta ver el saldo nuevo 0,2 s. Un iPhone real puede diferir.
 
 ### Auditorías
 
