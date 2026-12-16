@@ -1,6 +1,6 @@
 /**
- * Exportación básica (Fase 2): un archivo JSON con TODOS los datos, suficiente para reconstruir
- * el estado de la app. La validación, la restauración y la migración llegan en la Fase 6.
+ * Exportación (Fase 2): un archivo JSON con TODOS los datos, suficiente para reconstruir el
+ * estado de la app. Validación, restauración, migración y cifrado: src/backup (Fase 6).
  *
  * El archivo incluye una huella SHA-256 de los datos para detectar archivos dañados o editados.
  */
@@ -90,8 +90,8 @@ export async function buildBackup(
   };
 }
 
-export function backupFileName(today = todayInBogota()): string {
-  return `finanzas-respaldo-${today}.json`;
+export function backupFileName(today = todayInBogota(), encrypted = false): string {
+  return `finanzas-respaldo-${today}${encrypted ? '.cifrado' : ''}.json`;
 }
 
 export async function markBackupDone(

@@ -223,3 +223,28 @@ for (const theme of ['light', 'dark'] as const) {
     expect(serious).toEqual([]);
   });
 }
+
+test('copias de seguridad: exportar protegida, restaurar y borrar sin fallos graves', async ({
+  page,
+}) => {
+  const check = async () => {
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .analyze();
+    return results.violations
+      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`);
+  };
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#/ajustes');
+  await page.getByTestId('protect-backup').check();
+  await expect(page.getByTestId('backup-password')).toBeVisible();
+  expect(await check()).toEqual([]);
+  await page.getByTestId('open-restore').click();
+  await expect(page.getByTestId('restore-file')).toBeAttached();
+  expect(await check()).toEqual([]);
+  await page.keyboard.press('Escape');
+  await page.getByTestId('open-reset').click();
+  await expect(page.getByTestId('reset-confirm')).toBeVisible();
+  expect(await check()).toEqual([]);
+});

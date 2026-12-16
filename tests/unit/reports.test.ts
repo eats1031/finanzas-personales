@@ -121,7 +121,7 @@ describe('CSV', () => {
       item({ id: 'b', date: '2026-12-03', description: 'Arriendo', categoryName: 'Vivienda' }),
       item({}),
     ]);
-    expect(csv.startsWith('﻿Fecha;Tipo;Descripción')).toBe(true);
+    expect(csv.startsWith('\uFEFFFecha;Tipo;Descripción')).toBe(true);
     const lines = csv.trim().split('\r\n');
     expect(lines).toHaveLength(3);
     expect(lines[1]).toBe('02/12/2026;Gasto;Mercado;Alimentación;Nequi;;-50000;0;50000;');

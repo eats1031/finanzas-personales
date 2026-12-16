@@ -69,17 +69,22 @@ export class FinanzasDB extends Dexie {
     this.version(SCHEMA_VERSION).stores(SCHEMA_V1);
 
     // Solo se ejecuta la primera vez que se crea la base de datos en el dispositivo.
-    this.on('populate', async (tx) => {
-      const now = nowTimestamp();
-      await tx.table('meta').bulkAdd([
-        { key: 'schemaVersion', value: SCHEMA_VERSION },
-        { key: 'installId', value: newId() },
-        { key: 'createdAt', value: now },
-        { key: 'lastBackupAt', value: null },
-      ] satisfies MetaEntry[]);
-      await tx.table('categories').bulkAdd(defaultCategories());
-    });
+    this.on('populate', (tx) => seedDatabase(tx));
   }
+}
+
+/** Datos iniciales: información interna y las categorías por defecto. */
+export async function seedDatabase(tx: {
+  table: (name: string) => Table<unknown, unknown>;
+}): Promise<void> {
+  const now = nowTimestamp();
+  await tx.table('meta').bulkAdd([
+    { key: 'schemaVersion', value: SCHEMA_VERSION },
+    { key: 'installId', value: newId() },
+    { key: 'createdAt', value: now },
+    { key: 'lastBackupAt', value: null },
+  ] satisfies MetaEntry[]);
+  await tx.table('categories').bulkAdd(defaultCategories());
 }
 
 export const db = new FinanzasDB();

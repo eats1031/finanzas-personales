@@ -97,6 +97,16 @@ class PreferencesStore {
     save(this.#state);
   }
 
+  /** Aplica las preferencias que venían en una copia restaurada (validadas como siempre). */
+  replaceFrom(value: unknown): void {
+    const next = parsePreferences(value === undefined ? null : JSON.stringify(value));
+    this.#state.theme = next.theme;
+    this.#state.hideAmounts = next.hideAmounts;
+    this.#state.installHintDismissed = next.installHintDismissed;
+    save(this.#state);
+    this.#applyTheme();
+  }
+
   dismissInstallHint(): void {
     this.#state.installHintDismissed = true;
     save(this.#state);

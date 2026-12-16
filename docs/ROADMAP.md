@@ -13,8 +13,8 @@ Estados: **Aprobada** (por el dueño) · **Pendiente de aprobación** · **En de
 | 2    | Núcleo financiero               | Aprobada (15/12/2026)   | Saldos reconstruibles y probados          |
 | 3    | Tarjetas, deudas y presupuestos | Aprobada (15/12/2026)   | Ningún gasto duplicado                    |
 | 4    | Ahorro y planificación          | Aprobada (16/12/2026)   | Lo programado no altera saldos            |
-| 5    | Estadísticas y reportes         | Pendiente de aprobación | Las cifras cuadran con los movimientos    |
-| 6    | Copias de seguridad y migración | Pendiente               | Exportar, borrar y restaurar sin pérdidas |
+| 5    | Estadísticas y reportes         | Aprobada (16/12/2026)   | Las cifras cuadran con los movimientos    |
+| 6    | Copias de seguridad y migración | Pendiente de aprobación | Exportar, borrar y restaurar sin pérdidas |
 | 7    | Pruebas integrales              | Pendiente               | Sin errores críticos abiertos             |
 | 8    | Despliegue oficial              | Pendiente               | URL pública y documentación final         |
 
@@ -89,3 +89,18 @@ PRs #1 y #2 fusionados en `main` el 14/12/2026. Aprobada por el dueño tras su p
 - [x] Exportar los movimientos del período a CSV (en el dispositivo)
 - [x] Gráficos propios en SVG, sin librerías, con tabla de datos accesible
 - [x] Las cifras cuadran con los movimientos (criterio de cierre)
+
+## Fase 6 · contenido
+
+Decisiones del dueño (16/12/2026): restaurar **solo reemplaza** todo (sin combinar) y el cifrado
+es **opcional** en cada exportación.
+
+- [x] Restaurar desde un archivo: validar, revisar lo que trae y confirmar antes de escribir
+- [x] Validación completa: formato, versión, huella SHA-256, forma de cada registro, partida doble y referencias
+- [x] Reemplazo en una sola transacción (todo o nada) con verificación posterior
+- [x] Copia automática previa y "Deshacer la restauración"
+- [x] Copias cifradas opcionales (AES-256-GCM, PBKDF2 600 000) con advertencia de contraseña irrecuperable
+- [x] Borrar todos los datos con confirmación escrita
+- [x] Migración entre teléfonos: guía en Ajustes y opción "Restaurar una copia" al abrir la app vacía
+- [x] Migración de copias de versiones anteriores (marco listo; hoy solo existe la v1)
+- [x] Exportar, borrar y restaurar sin pérdidas (criterio de cierre; casos 17–20)
