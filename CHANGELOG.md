@@ -3,6 +3,34 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 Versiones `0.x` = vista previa por fases; `1.0.0` = publicación oficial (Fase 8).
 
+## [0.4.0] · Fase 4 · Ahorro y planificación
+
+### Añadido
+
+- Metas de ahorro con valor objetivo, fecha límite opcional y cuenta propia opcional. Aportes y
+  retiros: sin cuenta propia el dinero se aparta (deja de contar como disponible); con cuenta
+  propia el aporte puede ser una transferencia real. Avance, lo que falta, ahorro mensual
+  necesario, ritmo mensual y fecha estimada. Pausar, marcar como cumplida, cancelar, reactivar.
+- Movimientos programados (ingreso, gasto, transferencia, compra con tarjeta, pago de tarjeta y
+  abono a deuda) que se repiten cada semana, cada 14 días, quincenal, cada mes, cada año o cada N
+  días, con fecha final opcional. Cada fecha se confirma (con el valor real) u omite; el registro
+  automático es opcional. Pausar, editar y eliminar sin tocar lo ya registrado.
+- "Repetir" en el formulario de movimiento: registra hoy y programa las siguientes.
+- Suscripciones: próximo cobro, cuenta o tarjeta, total mensual equivalente y anual, cancelar y
+  reactivar.
+- Calendario financiero mensual: programados, suscripciones, cortes y pagos de tarjetas, cuotas
+  de deudas y fechas límite de metas, con lo registrado cada día.
+- Inicio: "Puedes gastar sin comprometerte" (disponible menos lo programado hasta el próximo
+  ingreso o, sin ingreso programado, en 30 días), aviso de movimientos por confirmar, próximos
+  pagos con suscripciones y programados, y resumen de metas.
+- Verificación de integridad: también revisa programados, suscripciones, metas y aportes.
+
+### Corregido
+
+- B-14: en el teléfono, la pestaña activa de Planificar ("Suscripciones") quedaba cortada.
+- B-15: los campos de fecha en dos columnas (por ejemplo, un presupuesto personalizado) se
+  salían del formulario en pantallas angostas.
+
 ## [0.3.0] · Fase 3 · Tarjetas, deudas y presupuestos
 
 ### Añadido

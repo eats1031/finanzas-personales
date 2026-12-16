@@ -18,6 +18,11 @@ class UIStore {
   card = $state<{ id?: Id } | null>(null);
   debt = $state<{ id?: Id } | null>(null);
   budget = $state<{ id?: Id } | null>(null);
+  goal = $state<{ id?: Id } | null>(null);
+  contribution = $state<{ goalId: Id; type: 'deposit' | 'withdrawal' } | null>(null);
+  recurrence = $state<{ id?: Id } | null>(null);
+  subscription = $state<{ id?: Id } | null>(null);
+  occurrence = $state<{ recurrenceId: Id; date: string } | null>(null);
 
   closeAll() {
     this.quickAdd = false;
@@ -29,6 +34,11 @@ class UIStore {
     this.card = null;
     this.debt = null;
     this.budget = null;
+    this.goal = null;
+    this.contribution = null;
+    this.recurrence = null;
+    this.subscription = null;
+    this.occurrence = null;
   }
 
   newMovement(kind: CreatableKind, preset: { accountId?: Id; toAccountId?: Id } | Id = {}) {
@@ -96,6 +106,38 @@ class UIStore {
   editBudget(id: Id) {
     this.closeAll();
     this.budget = { id };
+  }
+  newGoal() {
+    this.closeAll();
+    this.goal = {};
+  }
+  editGoal(id: Id) {
+    this.closeAll();
+    this.goal = { id };
+  }
+  contribute(goalId: Id, type: 'deposit' | 'withdrawal' = 'deposit') {
+    this.closeAll();
+    this.contribution = { goalId, type };
+  }
+  newRecurrence() {
+    this.closeAll();
+    this.recurrence = {};
+  }
+  editRecurrence(id: Id) {
+    this.closeAll();
+    this.recurrence = { id };
+  }
+  newSubscription() {
+    this.closeAll();
+    this.subscription = {};
+  }
+  editSubscription(id: Id) {
+    this.closeAll();
+    this.subscription = { id };
+  }
+  confirmOccurrence(recurrenceId: Id, date: string) {
+    this.closeAll();
+    this.occurrence = { recurrenceId, date };
   }
 }
 

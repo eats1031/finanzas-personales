@@ -22,7 +22,7 @@ import { formatCOP, isCents } from '$domain/money/money';
 import { todayInBogota, type ISODate } from '$domain/dates/dates';
 import { newId, nowTimestamp } from '$shared/ids';
 
-const STORES = [
+export const MOVEMENT_STORES = [
   'transactions',
   'postings',
   'accounts',
@@ -30,6 +30,7 @@ const STORES = [
   'installmentPlans',
   'cardDetails',
 ] as const;
+const STORES = [...MOVEMENT_STORES, 'goalContributions'] as const;
 
 /** Plan de cuotas de una compra diferida (más de una cuota). */
 async function savePlan(db: FinanzasDB, txId: Id, v: MovementInput): Promise<Id | undefined> {
@@ -47,11 +48,52 @@ async function savePlan(db: FinanzasDB, txId: Id, v: MovementInput): Promise<Id 
   return plan.id;
 }
 
+/** Aporte o retiro de una meta que se registró con esta transferencia, si lo hay. */
+export async function linkedContribution(db: FinanzasDB, transactionId: Id) {
+  return db.goalContributions.filter((c) => c.transactionId === transactionId).first();
+}
+
 /** Resumen para la auditoría. No debe fallar con datos inválidos: la validación va después. */
 function auditSummary(input: MovementInput): string {
   const label = MOVEMENT_KIND_LABELS[input.kind] ?? 'Movimiento';
   const amount = isCents(input.amount) ? formatCOP(input.amount) : 'valor inválido';
   return `${label} ${amount} · ${String(input.date)}`;
+}
+
+/**
+ * Valida y escribe un movimiento nuevo. Debe llamarse dentro de una transacción de escritura que
+ * incluya MOVEMENT_STORES; la usan también los programados y los aportes a metas.
+ */
+export async function insertMovement(
+  db: FinanzasDB,
+  id: Id,
+  input: MovementInput,
+  extra: Pick<Transaction, 'recurrenceId' | 'occurrenceDate'> = {},
+): Promise<MovementInput> {
+  const ctx = await loadMovementContext(db);
+  const result = validateMovement(input, ctx);
+  if (!result.ok) throw new ValidationError(result.errors);
+  const v = result.value;
+  const now = nowTimestamp();
+  const tx: Transaction = {
+    id,
+    date: v.date,
+    kind: v.kind,
+    status: 'executed',
+    description: v.description,
+    ...(v.notes ? { notes: v.notes } : {}),
+    ...(v.paymentMethod ? { paymentMethod: v.paymentMethod } : {}),
+    ...(v.extraPayment ? { extraPayment: true } : {}),
+    ...(extra.recurrenceId ? { recurrenceId: extra.recurrenceId } : {}),
+    ...(extra.occurrenceDate ? { occurrenceDate: extra.occurrenceDate } : {}),
+    createdAt: now,
+    updatedAt: now,
+  };
+  const planId = await savePlan(db, id, v);
+  if (planId) tx.installmentPlanId = planId;
+  await db.transactions.add(tx);
+  await db.postings.bulkAdd(buildPostings(v, id, ctx.adjustmentCategoryId, newId));
+  return v;
 }
 
 export async function createMovement(
@@ -60,31 +102,9 @@ export async function createMovement(
 ): Promise<Id> {
   const id = newId();
   await writeAtomically(
-    [...STORES],
+    [...MOVEMENT_STORES],
     { action: 'create', entity: 'transaction', entityId: id, summary: auditSummary(input) },
-    async () => {
-      const ctx = await loadMovementContext(db);
-      const result = validateMovement(input, ctx);
-      if (!result.ok) throw new ValidationError(result.errors);
-      const v = result.value;
-      const now = nowTimestamp();
-      const tx: Transaction = {
-        id,
-        date: v.date,
-        kind: v.kind,
-        status: 'executed',
-        description: v.description,
-        ...(v.notes ? { notes: v.notes } : {}),
-        ...(v.paymentMethod ? { paymentMethod: v.paymentMethod } : {}),
-        ...(v.extraPayment ? { extraPayment: true } : {}),
-        createdAt: now,
-        updatedAt: now,
-      };
-      const planId = await savePlan(db, id, v);
-      if (planId) tx.installmentPlanId = planId;
-      await db.transactions.add(tx);
-      await db.postings.bulkAdd(buildPostings(v, id, ctx.adjustmentCategoryId, newId));
-    },
+    () => insertMovement(db, id, input),
     db,
   );
   return id;
@@ -105,6 +125,11 @@ export async function updateMovement(
       if (!isPhase2Kind(current.kind)) {
         throw new ValidationError({ form: 'Este tipo de movimiento no se puede editar aquí.' });
       }
+      if (await linkedContribution(db, id)) {
+        throw new ValidationError({
+          form: 'Es un aporte o retiro de una meta: elimínalo y regístralo de nuevo desde la meta.',
+        });
+      }
       const ctx = await loadMovementContext(db);
       const result = validateMovement(input, ctx);
       if (!result.ok) throw new ValidationError(result.errors);
@@ -119,6 +144,7 @@ export async function updateMovement(
         ...(v.paymentMethod ? { paymentMethod: v.paymentMethod } : {}),
         ...(v.extraPayment ? { extraPayment: true } : {}),
         ...(current.recurrenceId ? { recurrenceId: current.recurrenceId } : {}),
+        ...(current.occurrenceDate ? { occurrenceDate: current.occurrenceDate } : {}),
         createdAt: current.createdAt,
         updatedAt: nowTimestamp(),
       };
@@ -134,11 +160,26 @@ export async function updateMovement(
 
 export async function deleteMovement(id: Id, db: FinanzasDB = defaultDb): Promise<void> {
   await writeAtomically(
-    ['transactions', 'postings', 'installmentPlans'],
+    ['transactions', 'postings', 'installmentPlans', 'goalContributions'],
     { action: 'delete', entity: 'transaction', entityId: id, summary: 'Movimiento eliminado' },
     async () => {
       const current = await db.transactions.get(id);
       if (!current) throw new ValidationError({ form: 'El movimiento ya no existe.' });
+      // Si era la transferencia de un aporte a una meta, el aporte también se va.
+      const contribution = await linkedContribution(db, id);
+      if (contribution) {
+        const all = await db.goalContributions
+          .where('goalId')
+          .equals(contribution.goalId)
+          .toArray();
+        const after = all.reduce((s, c) => (c.id === contribution.id ? s : s + c.amount), 0);
+        if (after < 0) {
+          throw new ValidationError({
+            form: 'Es un aporte a una meta con retiros posteriores: elimina primero esos retiros.',
+          });
+        }
+        await db.goalContributions.delete(contribution.id);
+      }
       await db.installmentPlans.where('transactionId').equals(id).delete();
       await db.postings.where('transactionId').equals(id).delete();
       await db.transactions.delete(id);

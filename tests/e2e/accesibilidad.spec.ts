@@ -1,7 +1,17 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-const PAGES = ['', '#/movimientos', '#/cuentas', '#/planificar', '#/reportes', '#/ajustes'];
+const PAGES = [
+  '',
+  '#/movimientos',
+  '#/cuentas',
+  '#/planificar',
+  '#/planificar/metas',
+  '#/planificar/calendario',
+  '#/planificar/suscripciones',
+  '#/reportes',
+  '#/ajustes',
+];
 
 for (const theme of ['light', 'dark'] as const) {
   for (const hash of PAGES) {
@@ -105,5 +115,75 @@ test('tarjetas, deudas y presupuestos (formularios y detalle) sin fallos graves'
 
   await page.goto('./');
   await expect(page.getByTestId('upcoming')).toContainText('Visa');
+  expect(await check()).toEqual([]);
+});
+
+test('metas, programados y suscripciones (formularios y detalle) sin fallos graves', async ({
+  page,
+}) => {
+  const check = async () => {
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .analyze();
+    return results.violations
+      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`);
+  };
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#/cuentas');
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await page.getByTestId('account-form').getByLabel('Nombre').fill('Bancolombia');
+  await page.getByTestId('opening-balance').fill('1000000');
+  await page
+    .getByTestId('account-form')
+    .getByLabel('Fecha del saldo')
+    .fill(new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10));
+  await page.getByTestId('save-account').click();
+  await expect(page.getByTestId('account-form')).toBeHidden();
+
+  await page.goto('./#/planificar/metas');
+  await page.getByRole('button', { name: 'Crear meta' }).click();
+  const goal = page.getByTestId('goal-form');
+  await expect(goal).toBeVisible();
+  expect(await check()).toEqual([]);
+  await goal.getByLabel('Nombre').fill('Moto');
+  await goal.getByTestId('goal-target').fill('2000000');
+  await goal.getByTestId('save-goal').click();
+  await expect(goal).toBeHidden();
+  await page.getByTestId('goal-row').click();
+  await page.getByTestId('goal-deposit').click();
+  await expect(page.getByTestId('contribution-form')).toBeVisible();
+  expect(await check()).toEqual([]);
+  await page.getByTestId('contribution-amount').fill('100000');
+  await page.getByTestId('save-contribution').click();
+  await expect(page.getByTestId('contribution-form')).toBeHidden();
+  expect(await check()).toEqual([]);
+
+  await page.goto('./#/planificar/calendario');
+  await page.getByTestId('new-recurrence').click();
+  const rec = page.getByTestId('recurrence-form');
+  await expect(rec.getByTestId('recurrence-amount')).toBeVisible();
+  expect(await check()).toEqual([]);
+  await rec.getByTestId('recurrence-amount').fill('50000');
+  await rec.getByLabel('Categoría').selectOption({ label: 'Servicios' });
+  await rec
+    .getByLabel('Primera fecha')
+    .fill(new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10));
+  await rec.getByTestId('save-recurrence').click();
+  await expect(rec).toBeHidden();
+  await expect(page.getByTestId('pending-row')).toBeVisible();
+  expect(await check()).toEqual([]);
+  await page.getByTestId('pending-row').getByRole('button', { name: 'Revisar' }).click();
+  await expect(page.getByTestId('occurrence-form')).toBeVisible();
+  expect(await check()).toEqual([]);
+  await page.keyboard.press('Escape');
+
+  await page.goto('./#/planificar/suscripciones');
+  await page.getByTestId('new-subscription').first().click();
+  await expect(page.getByTestId('subscription-form').getByLabel('Nombre')).toBeVisible();
+  expect(await check()).toEqual([]);
+
+  await page.goto('./');
+  await expect(page.getByTestId('pending-banner')).toBeVisible();
   expect(await check()).toEqual([]);
 });

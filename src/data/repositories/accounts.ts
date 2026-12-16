@@ -80,9 +80,36 @@ export async function updateAccount(
 }
 
 /** Archivar oculta la cuenta y la saca de los totales; por eso exige saldo en cero. */
+/**
+ * Programados y metas que usan la cuenta. Para archivar solo cuentan los que siguen vigentes
+ * (un programado en pausa o terminado, o una meta cerrada, no la necesitan).
+ */
+async function usedInPlanning(
+  db: FinanzasDB,
+  id: Id,
+  onlyCurrent: boolean,
+): Promise<string | null> {
+  const recurrences = (await db.recurrences.toArray()).filter(
+    (r) =>
+      (r.template.accountId === id || r.template.toAccountId === id) &&
+      (!onlyCurrent || (!r.paused && !(r.endDate && r.nextDate > r.endDate))),
+  );
+  if (recurrences.length) {
+    return onlyCurrent
+      ? 'Hay movimientos programados o suscripciones con esta cuenta: pausa, cambia o elimina esos programados primero.'
+      : 'Hay movimientos programados o suscripciones con esta cuenta: elimínalos primero o archívala.';
+  }
+  const goals = (await db.goals.toArray()).filter(
+    (g) => g.accountId === id && (!onlyCurrent || g.status === 'active' || g.status === 'paused'),
+  );
+  if (goals.length)
+    return `Es la cuenta de la meta "${goals[0]!.name}": cámbiala o cierra la meta primero.`;
+  return null;
+}
+
 export async function archiveAccount(id: Id, db: FinanzasDB = defaultDb): Promise<void> {
   await writeAtomically(
-    ['accounts', 'transactions', 'postings'],
+    ['accounts', 'transactions', 'postings', 'recurrences', 'goals'],
     { action: 'update', entity: 'account', entityId: id, summary: 'Cuenta archivada' },
     async () => {
       const account = await db.accounts.get(id);
@@ -101,6 +128,8 @@ export async function archiveAccount(id: Id, db: FinanzasDB = defaultDb): Promis
       if (txs.some((t) => t && t.date > todayInBogota())) {
         throw new ValidationError({ form: 'La cuenta tiene movimientos con fecha futura.' });
       }
+      const reason = await usedInPlanning(db, id, true);
+      if (reason) throw new ValidationError({ form: reason });
       await db.accounts.update(id, { status: 'archived', updatedAt: nowTimestamp() });
     },
     db,
@@ -130,7 +159,7 @@ export async function unarchiveAccount(id: Id, db: FinanzasDB = defaultDb): Prom
 /** Solo se elimina una cuenta sin movimientos; si tiene historial, se archiva. */
 export async function deleteAccount(id: Id, db: FinanzasDB = defaultDb): Promise<void> {
   await writeAtomically(
-    ['accounts', 'postings', 'cardDetails', 'debtDetails'],
+    ['accounts', 'postings', 'cardDetails', 'debtDetails', 'recurrences', 'goals'],
     { action: 'delete', entity: 'account', entityId: id, summary: 'Cuenta eliminada' },
     async () => {
       const used = await db.postings.where('accountId').equals(id).count();
@@ -139,6 +168,8 @@ export async function deleteAccount(id: Id, db: FinanzasDB = defaultDb): Promise
           form: 'Tiene movimientos: no se puede eliminar. Puedes archivarla.',
         });
       }
+      const reason = await usedInPlanning(db, id, false);
+      if (reason) throw new ValidationError({ form: reason });
       await db.cardDetails.delete(id);
       await db.debtDetails.delete(id);
       await db.accounts.delete(id);

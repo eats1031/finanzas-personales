@@ -13,9 +13,22 @@
   }
 
   let { options, value, label, onchange }: Props = $props();
+  let container = $state<HTMLDivElement>();
+
+  // En pantallas angostas la barra se desplaza: la opción activa siempre queda a la vista.
+  $effect(() => {
+    void value;
+    const el = container?.querySelector<HTMLElement>('.active');
+    if (!container || !el) return;
+    const left = el.offsetLeft - container.offsetLeft;
+    const right = left + el.offsetWidth;
+    if (left < container.scrollLeft) container.scrollLeft = left - 3;
+    else if (right > container.scrollLeft + container.clientWidth)
+      container.scrollLeft = right - container.clientWidth + 3;
+  });
 </script>
 
-<div class="segmented" role="tablist" aria-label={label}>
+<div class="segmented" role="tablist" aria-label={label} bind:this={container}>
   {#each options as option (option.value)}
     {#if option.href}
       <a
@@ -57,6 +70,7 @@
   a,
   button {
     flex: 1 0 auto;
+    scroll-snap-align: start;
     display: grid;
     place-items: center;
     min-height: 36px;
@@ -70,6 +84,12 @@
     text-decoration: none;
     white-space: nowrap;
     transition: background-color var(--dur-fast) var(--ease);
+  }
+  @media (max-width: 420px) {
+    a,
+    button {
+      padding: 0 10px;
+    }
   }
   .active {
     background: var(--surface);

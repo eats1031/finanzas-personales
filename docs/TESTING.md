@@ -10,6 +10,50 @@ npm run verify      # todo, en el mismo orden que la CI
 
 Los datos de prueba son siempre sintéticos. Nunca se usan datos financieros reales.
 
+## Fase 4 · resultados (16/12/2026)
+
+| Suite                            | Pruebas | Resultado    | Dónde                                 |
+| -------------------------------- | ------- | ------------ | ------------------------------------- |
+| Unitarias                        | 193     | Pasan        | Entorno del asistente, Node 22        |
+| Integración (IndexedDB simulada) | 48      | Pasan        | Entorno del asistente, fake-indexeddb |
+| E2E móvil (perfil iPhone 17 Pro) | 56      | Pasan        | Entorno del asistente, Chrome 158     |
+| E2E escritorio                   | 2       | Pasan        | Entorno del asistente, Chrome 158     |
+| E2E en Chromium y WebKit         | 116     | CI_PENDIENTE | GitHub Actions                        |
+| Prueba física en iPhone          | —       | Pendiente    | La hace el dueño (lista abajo)        |
+
+### Casos obligatorios cubiertos en la Fase 4
+
+| #   | Caso                | Dónde se prueba                                                                                                      |
+| --- | ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 11  | Crear una meta      | Unitarias (validación) + integración + E2E `planificacion`                                                           |
+| 12  | Registrar un aporte | Integración (apartado y transferencia real) + E2E (avance 16 %, retiro, disponible 1.600.000)                        |
+| 13  | Gasto recurrente    | Integración (confirmar, omitir, automático sin duplicar, pausar, editar, eliminar) + E2E (por confirmar → registrar) |
+| 15  | Persistencia        | E2E: recargar tras confirmar un programado                                                                           |
+| 20  | Sin duplicaciones   | Integración: confirmar dos veces la misma fecha y repetir el registro automático no crean movimientos extra          |
+
+Regla de cierre ("lo programado no altera saldos"): integración (el resumen es idéntico antes y
+después de crear un programado) y E2E (saldo igual hasta confirmar).
+
+También: frecuencias (meses cortos, bisiestos, quincenal), calendario por mes y por día,
+"Puedes gastar" (con y sin ingreso programado, sin contar dos veces el pago de una tarjeta),
+suscripciones (tarjeta y cuenta, cancelar y reactivar, totales), cuentas y categorías en uso,
+integridad de referencias, respaldo con metas y programados, accesibilidad de las tres pantallas
+nuevas en modo claro y oscuro y de sus formularios, y dos correcciones de diseño en el teléfono
+(B-14 y B-15) con pruebas que fallan sin la corrección.
+
+### Lista de comprobación en tu iPhone (Fase 4)
+
+1. Actualiza la app (aviso "Hay una nueva versión") o ábrela de nuevo.
+2. Planificar › Metas: crea una meta, aporta y retira. En Inicio, el disponible baja por lo
+   apartado pero el saldo total no cambia.
+3. Planificar › Calendario: programa tu salario (por ejemplo quincenal) y un gasto con fecha de
+   ayer. Revisa "Por confirmar", confírmalo y comprueba que el saldo cambia solo entonces.
+4. Registra un gasto con "Repetir: cada mes" y revisa que aparezca en Programados.
+5. Planificar › Suscripciones: agrega una mensual y una anual; revisa los totales y cancela una.
+6. En Inicio, toca "Hasta tu próximo ingreso…" para ver qué se está descontando.
+7. Revisa que la pestaña activa de Planificar se vea completa y el modo oscuro.
+8. Usa solo datos de prueba: la Fase 4 aún es vista previa.
+
 ## Fase 3 · resultados (15/12/2026)
 
 | Suite                            | Pruebas | Resultado                                    | Dónde                                 |

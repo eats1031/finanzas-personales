@@ -70,8 +70,9 @@
           Desbalanceados: {report.unbalanced.length} · Asientos sueltos: {report.orphanPostings
             .length}
           · Cuentas faltantes: {report.missingAccounts.length} · Categorías faltantes:
-          {report.missingCategories.length} · Sin asientos: {report.emptyTransactions.length}.
-          Exporta una copia y avísame.
+          {report.missingCategories.length} · Sin asientos: {report.emptyTransactions.length} · Referencias
+          rotas en programados o metas: {report.brokenReferences.length}. Exporta una copia y
+          avísame.
         </Banner>
       {/if}
     </div>

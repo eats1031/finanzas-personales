@@ -8,6 +8,7 @@
     Eye,
     EyeOff,
     ListChecks,
+    PiggyBank,
     Receipt,
     Settings,
     TrendingUp,
@@ -19,13 +20,16 @@
   import IconButton from '$ui/components/IconButton.svelte';
   import InstallHint from './InstallHint.svelte';
   import { preferences } from '$stores/preferences.svelte';
-  import { ledgerQuery, accountRows } from '$stores/ledger';
-  import { upcomingPayments } from '$domain/planning/upcoming';
+  import { ledgerQuery, accountRows, ledgerSummary } from '$stores/ledger';
+  import { calendarEvents, spendable } from '$domain/planning/calendar';
+  import { goalProgress } from '$domain/goals/goals';
+  import { calendarInput, pendingConfirmations } from '$features/planning/planning-view';
+  import EventList from '$features/planning/EventList.svelte';
+  import ProgressBar from '$ui/components/ProgressBar.svelte';
   import { budgetRows, statusText } from '$features/budgets/budget-view';
   import BudgetCard from '$features/budgets/BudgetCard.svelte';
   import { appStatus } from '$stores/app-status.svelte';
   import { ui } from '$stores/ui.svelte';
-  import { computeSummary } from '$domain/ledger/summary';
   import { buildMovementItems } from '$domain/movements/view';
   import { addDays, monthLabel, shortDate, todayInBogota } from '$domain/dates/dates';
   import { href } from '$app/routes';
@@ -34,15 +38,35 @@
   import Button from '$ui/components/Button.svelte';
 
   const ledger = ledgerQuery();
-  const summary = $derived($ledger ? computeSummary($ledger, appStatus.today) : undefined);
+  const summary = $derived($ledger ? ledgerSummary($ledger, appStatus.today) : undefined);
   const rows = $derived($ledger ? accountRows($ledger, appStatus.today) : []);
+  const planInput = $derived($ledger ? calendarInput($ledger, appStatus.today) : undefined);
+  /** Próximos 30 días: lo que sale o vence (las fechas vencidas sin confirmar primero). */
   const upcoming = $derived(
-    $ledger
-      ? upcomingPayments(rows, $ledger.cardDetails, $ledger.debtDetails, appStatus.today).slice(
-          0,
-          6,
-        )
+    planInput
+      ? calendarEvents(planInput, '0000-01-01', addDays(appStatus.today, 30), appStatus.today)
+          .filter(
+            (e) =>
+              (e.overdue || e.date >= appStatus.today) &&
+              e.flow !== 'in' &&
+              e.kind !== 'goal_deadline',
+          )
+          .slice(0, 6)
       : [],
+  );
+  const pending = $derived($ledger ? pendingConfirmations($ledger, appStatus.today) : []);
+  const pendingCount = $derived(pending.reduce((n, p) => n + p.count, 0));
+  const canSpend = $derived(
+    summary && planInput ? spendable(summary.available, planInput, appStatus.today) : undefined,
+  );
+  const goals = $derived(
+    ($ledger?.goals ?? [])
+      .filter((g) => g.status === 'active')
+      .map((goal) => ({
+        goal,
+        progress: goalProgress(goal, $ledger?.goalContributions ?? [], appStatus.today),
+      }))
+      .slice(0, 3),
   );
   const budgets = $derived($ledger ? budgetRows($ledger, appStatus.today) : []);
   /** Presupuestos al 90 % o más: se avisan arriba, con texto, no solo con color. */
@@ -94,6 +118,16 @@
       <a href={href('/planificar')}>Ver presupuesto</a>
     </Banner>
   {/each}
+  {#if pendingCount}
+    <Banner
+      tone="info"
+      title="Tienes {pendingCount} movimiento(s) por confirmar"
+      testid="pending-banner"
+    >
+      Son programados con fecha pasada; no cambian tus saldos hasta registrarlos.
+      <a href={href('/planificar/calendario')}>Revisar</a>
+    </Banner>
+  {/if}
   {#if needsBackup}
     <Banner tone="warning" title="Haz una copia de seguridad" testid="backup-reminder">
       {$ledger?.lastBackupAt
@@ -110,6 +144,35 @@
       <span class="label">Disponible</span>
       <span data-testid="available"><Money value={summary?.available ?? 0} size="small" /></span>
     </div>
+    {#if canSpend && summary && summary.moneyAccountCount > 0}
+      <div class="row">
+        <span class="label">Puedes gastar sin comprometerte</span>
+        <span data-testid="spendable"><Money value={canSpend.spendable} size="small" /></span>
+      </div>
+      <details class="spend">
+        <summary>
+          {canSpend.nextIncome
+            ? `Hasta tu próximo ingreso (${canSpend.nextIncome.label}, ${shortDate(canSpend.until)})`
+            : `En los próximos 30 días (no hay un ingreso programado)`}
+          {#if canSpend.committed > 0}
+            · comprometido <Money value={canSpend.committed} size="small" />
+          {/if}
+        </summary>
+        {#if canSpend.items.length}
+          <EventList
+            events={canSpend.items}
+            recurrences={$ledger?.recurrences ?? []}
+            testid="committed-list"
+          />
+        {:else}
+          <p class="foot">No hay pagos programados ni vencimientos en ese período.</p>
+        {/if}
+        <p class="foot">
+          Disponible menos lo programado o por vencer. Programa tu salario en Planificar ›
+          Calendario para medirlo hasta ese día.
+        </p>
+      </details>
+    {/if}
     {#if summary && summary.moneyAccountCount === 0}
       <div class="hint">
         <p>Aún no tienes cuentas. Crea la primera para empezar a registrar.</p>
@@ -183,27 +246,25 @@
 
   <div class="grid">
     <Card title="Próximos pagos" testid="upcoming">
+      {#snippet action()}
+        <a class="see-all" href={href('/planificar/calendario')}>Calendario</a>
+      {/snippet}
       {#if upcoming.length}
-        <ul class="upcoming">
-          {#each upcoming as u (u.kind + u.accountId + u.date)}
-            <li>
-              <span class="when">{shortDate(u.date)}</span>
-              <span class="what">{u.label}</span>
-              {#if u.amount !== null}<Money value={u.amount} size="small" />{:else}<span
-                  class="info-tag"
-                >
-                  Corte
-                </span>{/if}
-            </li>
-          {/each}
-        </ul>
-        <p class="foot">Servicios, suscripciones y recurrentes se suman en la Fase 4.</p>
+        <EventList
+          events={upcoming}
+          recurrences={$ledger?.recurrences ?? []}
+          testid="upcoming-list"
+        />
       {:else}
         <EmptyState
           icon={CalendarDays}
           title="Sin vencimientos próximos"
-          text="Aquí verás cortes y pagos de tarjetas y cuotas de deudas de los próximos 30 días."
-        />
+          text="Cortes y pagos de tarjetas, cuotas, suscripciones y programados de los próximos 30 días."
+        >
+          <Button size="sm" variant="secondary" onclick={() => ui.newRecurrence()}>
+            Programar un movimiento
+          </Button>
+        </EmptyState>
       {/if}
     </Card>
     <Card title="Presupuestos" testid="dashboard-budgets">
@@ -225,6 +286,44 @@
           <Button size="sm" variant="secondary" onclick={() => ui.newBudget()}>
             Crear presupuesto
           </Button>
+        </EmptyState>
+      {/if}
+    </Card>
+    <Card title="Metas de ahorro" testid="dashboard-goals">
+      {#snippet action()}
+        {#if goals.length}<a class="see-all" href={href('/planificar/metas')}>Ver todas</a>{/if}
+      {/snippet}
+      {#if goals.length}
+        <ul class="goals">
+          {#each goals as { goal, progress } (goal.id)}
+            <li>
+              <a href={href(`/planificar/meta/${goal.id}`)}>
+                <span class="goal-top">
+                  <span class="what">{goal.name}</span>
+                  <span class="pct">{progress.percent} %</span>
+                </span>
+                <ProgressBar
+                  value={progress.percent}
+                  label="Avance de {goal.name}"
+                  kind="progress"
+                />
+                <span class="foot">
+                  <Money value={progress.saved} size="small" /> de <Money
+                    value={goal.target}
+                    size="small"
+                  />
+                </span>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <EmptyState
+          icon={PiggyBank}
+          title="Sin metas de ahorro"
+          text="Fondo de emergencia, viaje, estudios… con avance y fecha estimada."
+        >
+          <Button size="sm" variant="secondary" onclick={() => ui.newGoal()}>Crear meta</Button>
         </EmptyState>
       {/if}
     </Card>
@@ -267,30 +366,6 @@
     font-size: var(--fs-caption);
     color: var(--text-2);
   }
-  .upcoming {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  .upcoming li {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-3);
-    padding: var(--space-2) 0;
-    font-size: var(--fs-secondary);
-  }
-  .upcoming li + li {
-    border-top: 1px solid var(--border);
-  }
-  .when {
-    flex: none;
-    width: 52px;
-    font-size: var(--fs-caption);
-    font-weight: var(--fw-semibold);
-    color: var(--text-2);
-  }
   .what {
     flex: 1;
     min-width: 0;
@@ -298,17 +373,43 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .info-tag {
-    font-size: 12px;
-    color: var(--info);
-    background: var(--sky-soft);
-    padding: 1px 8px;
-    border-radius: var(--radius-pill);
-  }
   .foot {
     margin-top: var(--space-2);
     font-size: var(--fs-caption);
     color: var(--text-2);
+  }
+  .spend {
+    margin-top: var(--space-2);
+    font-size: var(--fs-caption);
+    color: var(--text-2);
+  }
+  .spend summary {
+    cursor: pointer;
+    padding: var(--space-1) 0;
+  }
+  .goals {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .goals a {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .goal-top {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font-size: var(--fs-secondary);
+  }
+  .pct {
+    font-weight: var(--fw-semibold);
   }
   .budgets {
     display: flex;
@@ -399,7 +500,7 @@
   }
   @media (min-width: 720px) {
     .grid {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 </style>

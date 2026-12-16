@@ -34,8 +34,12 @@
   import { isLiability } from '$domain/types';
   import { ValidationError, type FieldErrors } from '$domain/validation/errors';
   import type { Cents } from '$domain/money/money';
+  import type { Frequency } from '$domain/types';
+  import { FREQUENCY_TEXT, isRecurringKind } from '$domain/recurrences/recurrences';
+  import { createMovementWithRepeat } from '$data/repositories/recurrences';
 
   const ledger = ledgerQuery();
+  const REPEAT_OPTIONS = ['weekly', 'biweekly', 'semimonthly', 'monthly', 'yearly'] as const;
 
   let kind = $state<MovementKind>('expense');
   let amount = $state<Cents | null>(null);
@@ -50,6 +54,9 @@
   let toAccountId = $state('');
   let categoryId = $state('');
   let paymentMethod = $state<string>('');
+  /** Fase 4: '' = no se repite; si no, la frecuencia del programado que se crea. */
+  let repeat = $state<'' | Frequency>('');
+  let repeatAuto = $state(false);
   let errors = $state<FieldErrors>({});
   let saving = $state(false);
   let ready = $state(false);
@@ -57,6 +64,9 @@
 
   const sheet = $derived(ui.movement);
   const editing = $derived(sheet?.mode === 'edit');
+  const canRepeat = $derived(
+    !!sheet && sheet.mode !== 'edit' && isRecurringKind(kind) && Number(installments) <= 1,
+  );
   const open = $derived(sheet !== null);
 
   const active = $derived(($ledger?.accounts ?? []).filter((a) => a.status === 'active'));
@@ -170,6 +180,8 @@
       toAccountId = input.toAccountId ?? '';
       categoryId = input.categoryId || defaultCategory(kind, data);
       paymentMethod = input.paymentMethod ?? '';
+      repeat = '';
+      repeatAuto = false;
       formKey++;
       ready = true;
     })();
@@ -228,6 +240,9 @@
       if (sheet.mode === 'edit') {
         await updateMovement(sheet.id, input);
         toasts.show('success', 'Cambios guardados.');
+      } else if (canRepeat && repeat) {
+        await createMovementWithRepeat(input, { frequency: repeat, autoConfirm: repeatAuto });
+        toasts.show('success', `${MOVEMENT_KIND_LABELS[kind]} registrado y programado.`);
       } else {
         await createMovement(input);
         toasts.show('success', `${MOVEMENT_KIND_LABELS[kind]} registrado.`);
@@ -490,6 +505,29 @@
           <button type="button" class="link" onclick={() => (showNotes = true)}>
             + Agregar observaciones
           </button>
+        {/if}
+
+        {#if canRepeat}
+          <Field
+            label="Repetir"
+            for="mv-repeat"
+            error={errors.frequency}
+            optional
+            hint={repeat
+              ? 'Las próximas fechas quedan programadas: no cambian tus saldos hasta registrarlas.'
+              : undefined}
+          >
+            <select id="mv-repeat" class="input" bind:value={repeat} data-testid="repeat-select">
+              <option value="">No se repite</option>
+              {#each REPEAT_OPTIONS as f (f)}<option value={f}>{FREQUENCY_TEXT[f]}</option>{/each}
+            </select>
+          </Field>
+          {#if repeat}
+            <label class="check">
+              <input type="checkbox" bind:checked={repeatAuto} />
+              Registrar las próximas solo, sin pedir confirmación
+            </label>
+          {/if}
         {/if}
 
         {#if errors.form}<p class="form-error" role="alert">{errors.form}</p>{/if}

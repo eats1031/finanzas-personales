@@ -113,6 +113,8 @@ export interface Transaction {
   /** Abono a deuda: true si es un abono extraordinario (fuera de la cuota). */
   extraPayment?: boolean;
   recurrenceId?: Id;
+  /** Fase 4: fecha de la ocurrencia programada que este movimiento confirmó. */
+  occurrenceDate?: ISODate;
   installmentPlanId?: Id;
   createdAt: Timestamp;
   updatedAt: Timestamp;
@@ -143,14 +145,20 @@ export interface Recurrence {
     accountId?: Id;
     toAccountId?: Id;
     categoryId?: Id;
+    paymentMethod?: string;
   };
   frequency: Frequency;
   /** Para frecuencia "custom": cada N días. */
   intervalDays?: number;
   startDate: ISODate;
   endDate?: ISODate;
+  /** Próxima ocurrencia sin confirmar ni omitir. Avanza al confirmar u omitir. */
   nextDate: ISODate;
+  /** Registrar solo cuando llegue la fecha, sin pedir confirmación. */
   autoConfirm: boolean;
+  /** Fase 4: pausado = no genera ocurrencias hasta reanudarlo. */
+  paused?: boolean;
+  createdAt?: Timestamp;
 }
 
 export interface Subscription {

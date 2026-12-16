@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { frequencyText, recurrenceTitle } from '$domain/recurrences/recurrences';
   import { untrack } from 'svelte';
   import { Copy, Pencil, Trash2 } from '@lucide/svelte';
   import Sheet from '$ui/components/Sheet.svelte';
@@ -36,6 +37,17 @@
   );
   const plan = $derived(
     item ? $ledger?.installmentPlans.find((p) => p.transactionId === item.id) : undefined,
+  );
+
+  const tx = $derived(item ? $ledger?.transactions.find((t) => t.id === item.id) : undefined);
+  const recurrence = $derived(
+    tx?.recurrenceId ? $ledger?.recurrences.find((r) => r.id === tx.recurrenceId) : undefined,
+  );
+  const contribution = $derived(
+    item ? $ledger?.goalContributions.find((c) => c.transactionId === item.id) : undefined,
+  );
+  const goalName = $derived(
+    contribution ? $ledger?.goals.find((g) => g.id === contribution.goalId)?.name : undefined,
   );
 
   $effect(() => {
@@ -134,6 +146,18 @@
           </dd>
         </div>
       {/if}
+      {#if recurrence}
+        <div>
+          <dt>Programado</dt>
+          <dd>{recurrenceTitle(recurrence)} · {frequencyText(recurrence)}</dd>
+        </div>
+      {/if}
+      {#if goalName}
+        <div>
+          <dt>Meta de ahorro</dt>
+          <dd>{contribution!.amount > 0 ? 'Aporte a' : 'Retiro de'} {goalName}</dd>
+        </div>
+      {/if}
       {#if item.notes}<div class="notes">
           <dt>Observaciones</dt>
           <dd>{item.notes}</dd>
@@ -142,9 +166,11 @@
 
     {#if isPhase2Kind(item.kind)}
       <div class="actions">
-        <Button variant="secondary" onclick={() => ui.editMovement(item.id)}>
-          <Pencil size={18} aria-hidden="true" /> Editar
-        </Button>
+        {#if !goalName}
+          <Button variant="secondary" onclick={() => ui.editMovement(item.id)}>
+            <Pencil size={18} aria-hidden="true" /> Editar
+          </Button>
+        {/if}
         {#if item.kind !== 'adjustment' && item.kind !== 'loan_disbursement'}
           <Button variant="secondary" onclick={() => ui.duplicateMovement(item.id)}>
             <Copy size={18} aria-hidden="true" /> Duplicar
@@ -161,7 +187,11 @@
         </Button>
       </div>
       {#if confirming}
-        <p class="warn">Se eliminará este movimiento y se recalcularán los saldos.</p>
+        <p class="warn">
+          Se eliminará este movimiento y se recalcularán los saldos.{goalName
+            ? ' También se quitará de la meta.'
+            : ''}{recurrence ? ' La fecha programada no vuelve a quedar pendiente.' : ''}
+        </p>
       {/if}
     {/if}
   {/if}
