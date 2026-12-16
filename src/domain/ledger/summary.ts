@@ -35,6 +35,8 @@ export interface FinancialSummary {
   cardDebt: Cents;
   /** Deuda actual de préstamos y otras obligaciones (positivo = se debe). */
   loanDebt: Cents;
+  /** Patrimonio neto: saldo total de las cuentas de dinero menos tarjetas y préstamos. */
+  netWorth: Cents;
   moneyAccountCount: number;
   cardCount: number;
   loanCount: number;
@@ -120,6 +122,7 @@ export function computeSummary(
     monthSavings: assertCents(monthIncome - monthExpense),
     cardDebt: assertCents(cardDebt),
     loanDebt: assertCents(loanDebt),
+    netWorth: assertCents(totalBalance - cardDebt - loanDebt),
     moneyAccountCount,
     cardCount,
     loanCount,

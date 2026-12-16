@@ -1,6 +1,6 @@
 {
   "name": "finanzas-personales",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "PWA de finanzas personales, offline y sin servidor. Los datos se guardan solo en el dispositivo.",
   "scripts": {
     "dev": "vite",

@@ -112,10 +112,14 @@
     flex-direction: column;
     gap: 2px;
   }
+  /* Hasta dos líneas: un nombre como "Pago Visa Davivienda 9142" se lee completo junto al valor. */
   .label {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
   .tags {
     display: flex;
