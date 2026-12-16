@@ -12,14 +12,14 @@ Los datos de prueba son siempre sintéticos. Nunca se usan datos financieros rea
 
 ## Fase 5 · resultados (16/12/2026)
 
-| Suite                            | Pruebas | Resultado    | Dónde                                 |
-| -------------------------------- | ------- | ------------ | ------------------------------------- |
-| Unitarias                        | 206     | Pasan        | Entorno del asistente, Node 22        |
-| Integración (IndexedDB simulada) | 53      | Pasan        | Entorno del asistente, fake-indexeddb |
-| E2E móvil (perfil iPhone 17 Pro) | 61      | Pasan        | Entorno del asistente, Chrome 158     |
-| E2E escritorio                   | 2       | Pasan        | Entorno del asistente, Chrome 158     |
-| E2E en Chromium y WebKit         | 124     | CI_PENDIENTE | GitHub Actions                        |
-| Prueba física en iPhone          | —       | Pendiente    | La hace el dueño (lista abajo)        |
+| Suite                            | Pruebas | Resultado                                     | Dónde                                 |
+| -------------------------------- | ------- | --------------------------------------------- | ------------------------------------- |
+| Unitarias                        | 206     | Pasan                                         | Entorno del asistente, Node 22        |
+| Integración (IndexedDB simulada) | 53      | Pasan                                         | Entorno del asistente, fake-indexeddb |
+| E2E móvil (perfil iPhone 17 Pro) | 61      | Pasan                                         | Entorno del asistente, Chrome 158     |
+| E2E escritorio                   | 2       | Pasan                                         | Entorno del asistente, Chrome 158     |
+| E2E en Chromium y WebKit         | 124     | 123 pasan, 1 omitida (sin conexión en WebKit) | GitHub Actions, ejecución 49808921029 |
+| Prueba física en iPhone          | —       | Pendiente                                     | La hace el dueño (lista abajo)        |
 
 ### Criterio de cierre: las cifras cuadran con los movimientos
 
