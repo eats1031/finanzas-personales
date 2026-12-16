@@ -22,7 +22,7 @@
 {#if hidden}
   <span class="money num {size}" aria-label="Valor oculto">$ ••••••</span>
 {:else}
-  <span class="money num {size} {tone}">
+  <span class="money num {size} {tone}" style:--chars={text.length + (tone ? 1 : 0)}>
     {#if tone === 'pos'}<ArrowUpRight size="0.9em" aria-hidden="true" />{/if}
     {#if tone === 'neg'}<ArrowDownRight size="0.9em" aria-hidden="true" />{/if}
     {text}
@@ -38,7 +38,10 @@
     font-weight: var(--fw-semibold);
   }
   .hero {
-    font-size: var(--fs-hero);
+    /* En pantallas angostas (o con zoom) una cifra muy larga se achica para no salirse
+       (Fase 7): el ancho disponible repartido entre sus caracteres, nunca más que el tamaño
+       normal. */
+    font-size: min(var(--fs-hero), calc((100vw - 88px) / (var(--chars, 12) * 0.62)));
     line-height: var(--lh-tight);
     letter-spacing: -0.02em;
   }

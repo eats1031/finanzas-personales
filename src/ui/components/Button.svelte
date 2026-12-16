@@ -50,9 +50,16 @@
     cursor: not-allowed;
   }
   .sm {
+    position: relative;
     min-height: 36px;
     padding: 0 var(--space-4);
     font-size: var(--fs-caption);
+  }
+  /* Se ve de 36 px, pero se puede tocar en 44 px de alto (Fase 7). */
+  .sm::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
   }
   .full {
     width: 100%;

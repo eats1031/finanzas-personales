@@ -72,9 +72,9 @@
     flex: none;
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
-    margin: -6px -8px -6px 0;
+    width: var(--touch);
+    height: var(--touch);
+    margin: -12px -14px -12px 0;
     border: 0;
     background: transparent;
     color: inherit;

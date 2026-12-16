@@ -3,6 +3,31 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 Versiones `0.x` = vista previa por fases; `1.0.0` = publicación oficial (Fase 8).
 
+## [0.7.0] · Fase 7 · Pruebas integrales
+
+### Añadido
+
+- Recorrido de punta a punta con los 20 casos obligatorios en una sola historia, en Chromium y
+  WebKit, que además exige cero errores en la consola.
+- Pruebas con el reloj fijo: 11:59 p. m. del 31 de diciembre en Bogotá (ya es 1 de enero en
+  UTC) y un programado mensual del 31 en febrero.
+- Pruebas de rendimiento con 4 años de datos sintéticos (más de 12 000 movimientos).
+- Auditorías automáticas: objetivos táctiles de 44 px, pantalla de 320 px sin desbordes, uso
+  completo con teclado, política de seguridad sin violaciones y ningún dato en la URL o en
+  localStorage.
+- Política de seguridad de contenido (CSP) en la versión publicada.
+
+### Cambiado
+
+- Una sola consulta a la base compartida por todas las pantallas (antes, una por componente).
+- El historial muestra los movimientos por tandas de 150 con "Mostrar más".
+
+### Corregido
+
+- B-17 a B-21 (ver docs/BUGS.md): historial lento con miles de movimientos, consultas
+  duplicadas, "Aún no hay movimientos" mientras cargaba, objetivos táctiles pequeños y saldo
+  largo desbordado en pantallas angostas.
+
 ## [0.6.0] · Fase 6 · Copias de seguridad y migración
 
 ### Añadido

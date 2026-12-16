@@ -69,11 +69,12 @@
   }
   a,
   button {
+    position: relative;
     flex: 1 0 auto;
     scroll-snap-align: start;
     display: grid;
     place-items: center;
-    min-height: 36px;
+    min-height: 40px;
     padding: 0 var(--space-3);
     border: 0;
     border-radius: 11px;
@@ -84,6 +85,13 @@
     text-decoration: none;
     white-space: nowrap;
     transition: background-color var(--dur-fast) var(--ease);
+  }
+  /* El área táctil llega hasta el borde de la barra: 46 px de alto (Fase 7). */
+  a::after,
+  button::after {
+    content: '';
+    position: absolute;
+    inset: -3px 0;
   }
   @media (max-width: 420px) {
     a,

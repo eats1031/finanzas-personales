@@ -30,3 +30,12 @@ Los datos no se tocan al actualizar.
 - **Escritorio (Chrome o Edge):** ícono de instalar en la barra de direcciones, o menú → Instalar.
 
 Las instrucciones completas de respaldo y restauración llegan con la Fase 6.
+
+## Seguridad de la página publicada (Fase 7)
+
+GitHub Pages no permite cabeceras HTTP propias, así que la política de seguridad de contenido
+va como `<meta http-equiv="Content-Security-Policy">` en `index.html`. La agrega un plugin de
+Vite al compilar, con la huella SHA-256 del único script en línea (el del tema). Si se cambia
+ese script, la huella se recalcula sola en la siguiente compilación. `frame-ancestors` no se
+puede poner en una `<meta>`; no es crítico porque la app no tiene acciones de un solo toque
+que un sitio externo pueda aprovechar.

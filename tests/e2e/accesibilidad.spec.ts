@@ -248,3 +248,74 @@ test('copias de seguridad: exportar protegida, restaurar y borrar sin fallos gra
   await expect(page.getByTestId('reset-confirm')).toBeVisible();
   expect(await check()).toEqual([]);
 });
+
+test('se puede registrar un gasto solo con el teclado y el foco se ve', async ({ page }) => {
+  await page.goto('./#/cuentas');
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await page.getByTestId('account-form').getByLabel('Nombre').fill('Banco');
+  await page.getByTestId('opening-balance').fill('100000');
+  await page.getByTestId('save-account').click();
+  await expect(page.getByTestId('account-form')).toBeHidden();
+  await page.goto('./');
+  await expect(page.getByTestId('total-balance')).toBeVisible();
+
+  // Llegar al botón + con Tab y abrirlo con Enter.
+  const add = page.getByTestId('add-button');
+  for (let i = 0; i < 40 && !(await add.evaluate((el) => el === document.activeElement)); i++) {
+    await page.keyboard.press('Tab');
+  }
+  await expect(add).toBeFocused();
+  const outline = await add.evaluate((el) => getComputedStyle(el).outlineStyle);
+  expect(outline).not.toBe('none');
+  await page.keyboard.press('Enter');
+  const quick = page.getByTestId('quick-expense');
+  await expect(quick).toBeVisible();
+  await quick.focus();
+  await page.keyboard.press('Enter');
+  const form = page.getByTestId('movement-form');
+  await expect(form.getByTestId('amount-input')).toBeFocused();
+  await page.keyboard.type('25000');
+  // Categoría con el teclado.
+  await form.getByRole('radio', { name: 'Alimentación', exact: true }).focus();
+  await page.keyboard.press('Space');
+  await form.getByTestId('save-movement').focus();
+  await page.keyboard.press('Enter');
+  await expect(form).toBeHidden();
+  await expect(page.getByTestId('total-balance')).toContainText('75.000');
+
+  // Escape cierra una hoja y el foco vuelve a la app.
+  await add.focus();
+  await page.keyboard.press('Enter');
+  await expect(quick).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(quick).toBeHidden();
+});
+
+test('en una pantalla de 320 px (o con zoom) nada se sale de lado', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./#/cuentas');
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await page.getByTestId('account-form').getByLabel('Nombre').fill('Cuenta con un nombre largo');
+  await page.getByTestId('opening-balance').fill('987654321,99');
+  await page.getByTestId('save-account').click();
+  await expect(page.getByTestId('account-form')).toBeHidden();
+  const wide: string[] = [];
+  for (const hash of [
+    '',
+    '#/movimientos',
+    '#/cuentas',
+    '#/planificar',
+    '#/planificar/metas',
+    '#/planificar/calendario',
+    '#/planificar/suscripciones',
+    '#/reportes',
+    '#/ajustes',
+  ]) {
+    await page.goto(`./${hash}`);
+    await expect(page.locator('main[data-testid^="page-"]')).toBeVisible();
+    await page.waitForTimeout(300);
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    if (width > 321) wide.push(`${hash || '#/'}: ${width}px`);
+  }
+  expect(wide).toEqual([]);
+});

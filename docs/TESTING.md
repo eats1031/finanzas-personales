@@ -10,6 +10,72 @@ npm run verify      # todo, en el mismo orden que la CI
 
 Los datos de prueba son siempre sintéticos. Nunca se usan datos financieros reales.
 
+## Fase 7 · resultados (16/12/2026)
+
+| Suite                            | Pruebas | Resultado    | Dónde                                 |
+| -------------------------------- | ------- | ------------ | ------------------------------------- |
+| Unitarias                        | 211     | Pasan        | Entorno del asistente, Node 22        |
+| Integración (IndexedDB simulada) | 67      | Pasan        | Entorno del asistente, fake-indexeddb |
+| E2E móvil (perfil iPhone 17 Pro) | 76      | Pasan        | Entorno del asistente, Chrome 158     |
+| E2E escritorio                   | 2       | Pasan        | Entorno del asistente, Chrome 158     |
+| E2E en Chromium y WebKit         | 154     | CI_PENDIENTE | GitHub Actions                        |
+| Prueba física en iPhone          | —       | Pendiente    | La hace el dueño (lista abajo)        |
+
+### Los 20 casos obligatorios
+
+`tests/e2e/recorrido-completo.spec.ts` los recorre en una sola historia, con saldos exactos
+calculados a mano en cada paso y **cero errores en la consola**. Además, cada caso tiene sus
+pruebas propias:
+
+| #     | Caso                                         | Pruebas propias                                                           |
+| ----- | -------------------------------------------- | ------------------------------------------------------------------------- |
+| 1–5   | Ingreso, gasto, editar, eliminar, transferir | `nucleo.spec`, integración `core`                                         |
+| 6–7   | Compra y pago de tarjeta                     | `tarjetas-deudas.spec`, integración `cards-debts-budgets`                 |
+| 8     | Abono a deuda                                | `tarjetas-deudas.spec`, integración                                       |
+| 9–10  | Presupuesto y superarlo                      | `tarjetas-deudas.spec`, integración                                       |
+| 11–12 | Meta y aporte                                | `planificacion.spec`, integración `planning`                              |
+| 13    | Gasto recurrente                             | `planificacion.spec`, integración `planning`, `fechas.spec`               |
+| 14–15 | Cerrar/abrir y persistencia                  | `nucleo.spec`, recorrido (otra pestaña y recarga)                         |
+| 16    | Sin conexión                                 | `pwa.spec`, recorrido (solo Chromium; WebKit de Playwright no lo permite) |
+| 17–19 | Exportar, restaurar, saldos                  | `respaldos.spec`, integración `backup`                                    |
+| 20    | Sin duplicaciones                            | `respaldos.spec`, `reportes.spec`, integración `backup` y `reports`       |
+
+### Rendimiento (4 años, más de 12 000 movimientos)
+
+| Medición                                  | Chrome de escritorio (este entorno)               |
+| ----------------------------------------- | ------------------------------------------------- |
+| Cálculos de cada pantalla (integración)   | 0–33 ms cada uno                                  |
+| Validar la copia de 12 000 movimientos    | 0,3 s                                             |
+| Restaurarla                               | 4,4 s                                             |
+| Abrir el inicio                           | 0,25 s                                            |
+| Historial "Todo" (antes 7,8 s, B-17)      | 0,2 s tras cargar; 1,1 s con el cambio de pestaña |
+| "Mostrar más"                             | 0,4 s                                             |
+| Reportes del año                          | 0,3 s                                             |
+| Guardar un gasto hasta ver el saldo nuevo | 0,2–1,1 s                                         |
+
+### Auditorías
+
+- Objetivos táctiles de al menos 44 px en las nueve pantallas (`objetivos-tactiles.spec`).
+- Pantalla de 320 px sin desbordes en las nueve pantallas.
+- Registrar un gasto solo con el teclado, con foco visible, y cerrar hojas con Escape.
+- Accesibilidad automática (axe, WCAG 2.1 AA) de todas las pantallas y hojas, en claro y oscuro.
+- Seguridad: CSP activa sin violaciones; ningún dato financiero en la URL ni en localStorage;
+  ninguna petición a otros dominios (`pwa.spec`).
+- Fechas: medianoche de fin de año en Bogotá y día 31 en meses cortos (`fechas.spec`).
+
+### Lista de comprobación en tu iPhone (Fase 7)
+
+1. Actualiza la app (aviso "Hay una nueva versión") y confirma que la franja de vista previa ya
+   no se ve difuminada junto a la Dynamic Island (B-6).
+2. Recorre el día a día: registrar, editar, eliminar, transferir, tarjeta, deuda, presupuesto,
+   meta, programado.
+3. Toca los botones pequeños (cerrar aviso, "Ver…", períodos del historial, barras de
+   Planificar): deben responder sin tener que apuntar con precisión.
+4. Si tienes muchos datos de prueba, abre Movimientos › Todo y usa "Mostrar más".
+5. Activa el modo avión, cierra y abre la app: debe funcionar igual.
+6. Exporta una copia y restáurala.
+7. Usa solo datos de prueba hasta la Fase 8.
+
 ## Fase 6 · resultados (16/12/2026)
 
 | Suite                            | Pruebas | Resultado                                     | Dónde                                 |
